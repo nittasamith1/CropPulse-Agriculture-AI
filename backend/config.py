@@ -18,7 +18,17 @@ for _path in (_PARENT_DIR, _CURRENT_DIR):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
+
+
+def resolve_repo_path(path_val: str) -> str:
+    """Resolve relative paths against repo root if cwd is a subdirectory like backend/."""
+    if not path_val or os.path.isabs(path_val) or os.path.exists(path_val):
+        return path_val
+    cleaned = path_val[2:] if path_val.startswith(("./", ".\\")) else path_val
+    candidate = os.path.join(_PARENT_DIR, cleaned)
+    return candidate if os.path.exists(candidate) else path_val
 
 
 class Settings(BaseSettings):
@@ -130,6 +140,17 @@ class Settings(BaseSettings):
     # ── Logging ───────────────────────────────────────────────
     LOG_LEVEL: str = "INFO"
     LOG_FILE: str = "./logs/croppulse.log"
+
+    @model_validator(mode="after")
+    def _resolve_relative_asset_paths(self) -> "Settings":
+        for field in (
+            "DISEASE_MODEL_PATH",
+            "DISEASE_CLASSES_PATH",
+            "RISK_MODEL_PATH",
+            "NLP_MODEL_PATH",
+        ):
+            setattr(self, field, resolve_repo_path(getattr(self, field)))
+        return self
 
     model_config = {
         "env_file": (

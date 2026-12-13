@@ -25,7 +25,12 @@ jobs:
           pip install -r requirements.txt
 
       - name: Syntax Check
-        run: python -m py_compile backend/*.py backend/*/*.py
+        run: python -m py_compile backend/*.py backend/*/*.py backend/*/*/*.py
+
+      - name: Refresh Sklearn Tabular & NLP Artifacts
+        run: |
+          python ai_models/risk_model/train_risk_model.py
+          python ai_models/nlp_intent/train_intent.py
 
       - name: Run Pytest Suite
         env:

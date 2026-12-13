@@ -24,7 +24,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from pgvector.sqlalchemy import Vector
 
-from backend.config import settings
+from backend.config import resolve_repo_path, settings
 from backend.ai.rag.embeddings import EMBEDDING_DIM
 
 
@@ -224,8 +224,8 @@ class LocalKnowledgeVectorStore:
         index_path: str = "./ai_models/saved_models/knowledge_index.npz",
         metadata_path: str = "./ai_models/saved_models/knowledge_chunks.json",
     ):
-        self.index_path = index_path
-        self.metadata_path = metadata_path
+        self.index_path = resolve_repo_path(index_path)
+        self.metadata_path = resolve_repo_path(metadata_path)
         self._chunks: List[Dict[str, Any]] = []
         self._embeddings: Optional[np.ndarray] = None
         self._loaded = False
