@@ -1,62 +1,93 @@
 """
-CropPulse – Crop Risk Router
-GET  /api/v1/risk          – Assess crop disease risk for a farm or plot
-POST /api/v1/risk/evaluate – Ad-hoc multi-factor risk assessment
+CropPulse – Crop Disease Risk Router
+GET  /api/v1/risk/weather  – Automatic live weather lookup by GPS or place name
+POST /api/v1/risk/predict  – Supervised ML environmental crop disease risk prediction
+POST /api/v1/risk/evaluate – Backward-compatible alias
 """
 
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
 from backend.dependencies import get_current_user
 from backend.services.risk_service import risk_service
-from backend.models.risk import RiskEvaluationRequest, RiskEvaluationResponse
+from backend.services.weather_service import WeatherLookupError, get_live_weather
+from backend.ai.risk.predictor import RiskModelNotAvailableError
+from backend.models.risk import (
+    LiveWeatherResponse,
+    RiskPredictionRequest,
+    RiskPredictionResponse,
+)
 
 router = APIRouter()
 limiter = Limiter(key_func=get_remote_address)
 
 
-@router.get("", response_model=RiskEvaluationResponse)
-async def get_crop_risk(
-    farm_id: Optional[str] = Query(default=None, description="Optional Farm ID"),
-    crop: Optional[str] = Query(default=None, description="Optional Crop type (e.g. Tomato)"),
-    lat: Optional[float] = Query(default=None, description="Latitude"),
-    lon: Optional[float] = Query(default=None, description="Longitude"),
+@router.get("/weather", response_model=LiveWeatherResponse)
+@limiter.limit("30/minute")
+async def fetch_location_weather(
+    request: Request,
+    lat: Optional[float] = Query(default=None, ge=-90.0, le=90.0, description="Latitude"),
+    lon: Optional[float] = Query(default=None, ge=-180.0, le=180.0, description="Longitude"),
+    location: Optional[str] = Query(
+        default=None,
+        max_length=120,
+        description="City, district, or village name (falls back to user's saved profile location)",
+    ),
+    current_user: dict = Depends(get_current_user),
+):
+    """Fetch live temperature, humidity, rainfall, and month automatically for a location."""
+    if (lat is None) != (lon is None):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Both 'lat' and 'lon' must be provided together.",
+        )
+
+    profile_loc = ", ".join(
+        p.strip()
+        for p in (current_user.get("district"), current_user.get("state"))
+        if isinstance(p, str) and p.strip()
+    )
+
+    try:
+        return await get_live_weather(
+            lat=lat,
+            lon=lon,
+            location=location,
+            default_location=profile_loc or None,
+        )
+    except WeatherLookupError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message)
+
+
+@router.post("/predict", response_model=RiskPredictionResponse)
+@router.post("/evaluate", response_model=RiskPredictionResponse)
+@limiter.limit("30/minute")
+async def predict_disease_risk(
+    request: Request,
+    payload: RiskPredictionRequest,
     current_user: dict = Depends(get_current_user),
 ):
     """
-    Synthesize disease predictions, current weather, forecast, and soil moisture
-    into an explainable crop disease risk score (0–100).
+    Predict environmental crop disease risk (Low / Medium / High) using the trained ML pipeline.
     """
     uid = current_user.get("uid")
-    return await risk_service.assess_farm_risk(
-        farm_id=farm_id,
-        crop_type=crop,
-        latitude=lat,
-        longitude=lon,
-        user_id=uid,
-    )
-
-
-@router.post("/evaluate", response_model=RiskEvaluationResponse)
-@router.post("/assess", response_model=RiskEvaluationResponse)
-async def evaluate_risk_post(
-    payload: RiskEvaluationRequest,
-    current_user: dict = Depends(get_current_user),
-):
-    """
-    Evaluate crop risk using payload parameters.
-    """
-    uid = current_user.get("uid")
-    return await risk_service.assess_farm_risk(
-        farm_id=payload.farm_id,
-        crop_type=payload.crop_type,
-        latitude=payload.latitude,
-        longitude=payload.longitude,
-        user_id=uid,
-        temperature=payload.temperature,
-        humidity=payload.humidity,
-        rainfall_mm=payload.rainfall_mm,
-        recent_disease_count=payload.recent_disease_count,
-    )
+    try:
+        return await risk_service.predict_disease_risk(
+            temperature=payload.temperature,
+            humidity=payload.humidity,
+            rainfall=payload.rainfall,
+            month=payload.month,
+            crop_type=payload.crop_type,
+            user_id=uid,
+        )
+    except RiskModelNotAvailableError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "MODEL_NOT_AVAILABLE",
+                "message": str(e),
+                "instructions": "Run 'python ai_models/risk_model/train_risk_model.py' to generate risk_model.pkl.",
+            },
+        )

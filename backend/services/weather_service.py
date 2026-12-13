@@ -1,240 +1,256 @@
 """
-CropPulse – Weather Intelligence Service
-Integrates Open-Meteo API for real-time observations, 7-day forecasts, and historical weather.
-Includes localized coordinate caching to minimize external API overhead and latency.
+CropPulse – Automatic Location-Based Live Weather Service
+Uses Open-Meteo (free, keyless) Geocoding & Forecast APIs to retrieve live
+temperature, relative humidity, rainfall, and calendar month for a GPS
+coordinate pair or place name (district/city/village).
 """
 
-import time
-from typing import Dict, Any, Optional
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 import httpx
 from loguru import logger
 
-from backend.config import settings
+OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+OPEN_METEO_GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
+BIGDATACLOUD_REVERSE_URL = "https://api.bigdatacloud.net/data/reverse-geocode-client"
 
-# Open-Meteo WMO Weather interpretation codes
-WMO_WEATHER_CODES = {
-    0: "Clear sky",
-    1: "Mainly clear",
-    2: "Partly cloudy",
+WMO_WEATHER_LABELS: Dict[int, str] = {
+    0: "Clear Sky",
+    1: "Mainly Clear",
+    2: "Partly Cloudy",
     3: "Overcast",
-    45: "Fog",
-    48: "Depositing rime fog",
-    51: "Light drizzle",
-    53: "Moderate drizzle",
-    55: "Dense drizzle",
-    61: "Slight rain",
-    63: "Moderate rain",
-    65: "Heavy rain",
-    71: "Slight snow fall",
-    73: "Moderate snow fall",
-    75: "Heavy snow fall",
-    80: "Slight rain showers",
-    81: "Moderate rain showers",
-    82: "Violent rain showers",
+    45: "Foggy",
+    48: "Depositing Rime Fog",
+    51: "Light Drizzle",
+    53: "Moderate Drizzle",
+    55: "Dense Drizzle",
+    56: "Freezing Drizzle",
+    57: "Heavy Freezing Drizzle",
+    61: "Light Rain",
+    63: "Moderate Rain",
+    65: "Heavy Rain",
+    66: "Light Freezing Rain",
+    67: "Heavy Freezing Rain",
+    71: "Light Snow",
+    73: "Moderate Snow",
+    75: "Heavy Snow",
+    77: "Snow Grains",
+    80: "Light Rain Showers",
+    81: "Moderate Rain Showers",
+    82: "Heavy Rain Showers",
+    85: "Light Snow Showers",
+    86: "Heavy Snow Showers",
     95: "Thunderstorm",
-    96: "Thunderstorm with slight hail",
-    99: "Thunderstorm with heavy hail",
+    96: "Thunderstorm with Hail",
+    99: "Severe Thunderstorm with Hail",
 }
 
 
-class WeatherService:
-    """
-    Async weather intelligence client interfacing with Open-Meteo API.
-    Provides response caching with TTL.
-    """
+class WeatherLookupError(Exception):
+    """Domain error raised when live weather or location lookup fails."""
 
-    def __init__(self):
-        self.base_url = settings.OPEN_METEO_BASE_URL.rstrip("/")
-        self.cache_ttl = settings.WEATHER_CACHE_TTL_SECONDS
-        self._cache: Dict[str, Dict[str, Any]] = {}
+    def __init__(self, status_code: int, message: str):
+        super().__init__(message)
+        self.status_code = status_code
+        self.message = message
 
-    def _cache_key(self, lat: float, lon: float, endpoint: str) -> str:
-        """Round coordinates to 2 decimal places (~1.1 km resolution) for caching."""
-        return f"{endpoint}:{round(lat, 2)}:{round(lon, 2)}"
 
-    def _get_from_cache(self, key: str) -> Optional[Dict[str, Any]]:
-        cached = self._cache.get(key)
-        if cached:
-            elapsed = time.time() - cached["timestamp"]
-            if elapsed < self.cache_ttl:
-                logger.debug(f"Weather cache hit for key: {key} (age: {int(elapsed)}s)")
-                return cached["data"]
-            else:
-                del self._cache[key]
+def describe_weather_code(code: Optional[int]) -> str:
+    if code is None:
+        return "Live Weather"
+    return WMO_WEATHER_LABELS.get(int(code), "Changing Weather")
+
+
+def _build_place_label(parts: List[Optional[str]]) -> str:
+    seen = set()
+    cleaned: List[str] = []
+    for part in parts:
+        text = (part or "").strip()
+        if text and text.lower() not in seen:
+            seen.add(text.lower())
+            cleaned.append(text)
+    return ", ".join(cleaned)
+
+
+async def _reverse_geocode_best_effort(
+    client: httpx.AsyncClient, lat: float, lon: float
+) -> Optional[str]:
+    """Best-effort reverse geocoding for friendly district/city display from GPS."""
+    try:
+        resp = await client.get(
+            BIGDATACLOUD_REVERSE_URL,
+            params={"latitude": lat, "longitude": lon, "localityLanguage": "en"},
+            timeout=2.5,
+        )
+        if resp.status_code != 200:
+            return None
+        data = resp.json() or {}
+        label = _build_place_label(
+            [
+                data.get("city") or data.get("locality"),
+                data.get("principalSubdivision"),
+                data.get("countryName"),
+            ]
+        )
+        return label or None
+    except Exception:
         return None
 
-    def _save_to_cache(self, key: str, data: Dict[str, Any]):
-        self._cache[key] = {
-            "timestamp": time.time(),
-            "data": data,
+
+async def _geocode_location(client: httpx.AsyncClient, query: str) -> Dict[str, Any]:
+    raw_query = (query or "").strip()
+    if not raw_query:
+        raise WeatherLookupError(400, "Please enter a village, town, or district name.")
+
+    tokens = [t.strip() for t in raw_query.split(",") if t.strip()]
+    candidates: List[str] = [raw_query]
+    if len(tokens) > 1:
+        candidates.extend(tokens)
+
+    region_hints = {t.lower() for t in tokens[1:]} if len(tokens) > 1 else set()
+
+    for candidate in candidates:
+        resp = await client.get(
+            OPEN_METEO_GEOCODING_URL,
+            params={"name": candidate, "count": 5, "language": "en", "format": "json"},
+        )
+        resp.raise_for_status()
+        payload = resp.json() or {}
+        results = payload.get("results") or []
+        if not results:
+            continue
+
+        chosen = results[0]
+        if region_hints:
+            for item in results:
+                admin = str(item.get("admin1") or "").lower()
+                country = str(item.get("country") or "").lower()
+                if any(hint in admin or hint in country for hint in region_hints):
+                    chosen = item
+                    break
+
+        display_name = _build_place_label(
+            [chosen.get("name"), chosen.get("admin1"), chosen.get("country")]
+        )
+        return {
+            "latitude": float(chosen["latitude"]),
+            "longitude": float(chosen["longitude"]),
+            "location_name": display_name or candidate,
         }
 
-    async def get_current_weather(self, latitude: float, longitude: float) -> Dict[str, Any]:
-        """
-        Fetch real-time ambient weather conditions.
-        """
-        cache_key = self._cache_key(latitude, longitude, "current")
-        cached = self._get_from_cache(cache_key)
-        if cached:
-            return {**cached, "cached": True}
+    raise WeatherLookupError(
+        404,
+        f"Could not find location '{raw_query}'. Try entering a nearby city, district, or village name.",
+    )
 
-        url = f"{self.base_url}/forecast"
-        params = {
-            "latitude": latitude,
-            "longitude": longitude,
-            "current": [
-                "temperature_2m",
-                "relative_humidity_2m",
-                "apparent_temperature",
-                "precipitation",
-                "rain",
-                "weather_code",
-                "cloud_cover",
-                "surface_pressure",
-                "wind_speed_10m",
-                "wind_direction_10m",
-            ],
+
+async def _fetch_open_meteo_forecast(
+    client: httpx.AsyncClient,
+    lat: float,
+    lon: float,
+) -> Dict[str, Any]:
+    resp = await client.get(
+        OPEN_METEO_FORECAST_URL,
+        params={
+            "latitude": lat,
+            "longitude": lon,
+            "current": "temperature_2m,relative_humidity_2m,precipitation,rain,weather_code",
+            "daily": "precipitation_sum",
             "timezone": "auto",
-        }
+            "forecast_days": 1,
+        },
+    )
+    resp.raise_for_status()
+    data = resp.json() or {}
+    current = data.get("current") or {}
+    if "temperature_2m" not in current or "relative_humidity_2m" not in current:
+        raise WeatherLookupError(
+            502,
+            "Weather provider returned incomplete readings for this location.",
+        )
 
+    temp = max(-20.0, min(60.0, round(float(current["temperature_2m"]), 1)))
+    humidity = max(0.0, min(100.0, round(float(current["relative_humidity_2m"]), 1)))
+
+    daily = data.get("daily") or {}
+    daily_precip_list = daily.get("precipitation_sum") or []
+    daily_precip = float(daily_precip_list[0]) if daily_precip_list and daily_precip_list[0] is not None else 0.0
+    current_precip = float(current.get("precipitation") or current.get("rain") or 0.0)
+    rainfall = max(0.0, min(500.0, round(max(daily_precip, current_precip), 1)))
+
+    observed_at = str(current.get("time") or "")
+    month = datetime.now().month
+    if observed_at:
         try:
-            async with httpx.AsyncClient(timeout=8.0) as client:
-                resp = await client.get(url, params=params)
-                resp.raise_for_status()
-                data = resp.json()
+            month = datetime.fromisoformat(observed_at).month
+        except ValueError:
+            pass
 
-            current = data.get("current", {})
-            wmo_code = current.get("weather_code", 0)
-
-            result = {
-                "latitude": latitude,
-                "longitude": longitude,
-                "elevation": data.get("elevation", 0),
-                "timezone": data.get("timezone", "UTC"),
-                "temperature": current.get("temperature_2m", 25.0),
-                "humidity": current.get("relative_humidity_2m", 60.0),
-                "apparent_temperature": current.get("apparent_temperature", 25.0),
-                "precipitation": current.get("precipitation", 0.0),
-                "rain": current.get("rain", 0.0),
-                "cloud_cover": current.get("cloud_cover", 0),
-                "pressure": current.get("surface_pressure", 1013.25),
-                "wind_speed": current.get("wind_speed_10m", 10.0),
-                "wind_direction": current.get("wind_direction_10m", 0),
-                "weather_code": wmo_code,
-                "condition": WMO_WEATHER_CODES.get(wmo_code, "Clear"),
-                "time": current.get("time"),
-            }
-
-            self._save_to_cache(cache_key, result)
-            return {**result, "cached": False}
-        except Exception as e:
-            logger.error(f"Failed to query Open-Meteo current weather: {e}")
-            # If API fails, check if stale cache exists
-            stale = self._cache.get(cache_key)
-            if stale:
-                logger.warning("Returning stale cached weather due to external API outage")
-                return {**stale["data"], "cached": True, "stale": True}
-
-            # Return fallback estimate
-            return {
-                "latitude": latitude,
-                "longitude": longitude,
-                "temperature": 25.0,
-                "humidity": 65.0,
-                "apparent_temperature": 25.0,
-                "precipitation": 0.0,
-                "rain": 0.0,
-                "cloud_cover": 20,
-                "pressure": 1013.2,
-                "wind_speed": 10.0,
-                "wind_direction": 180,
-                "weather_code": 0,
-                "condition": "Clear (Estimated)",
-                "cached": False,
-                "fallback": True,
-            }
-
-    async def get_forecast(self, latitude: float, longitude: float, days: int = 7) -> Dict[str, Any]:
-        """
-        Fetch daily and hourly weather forecasts for agricultural planning.
-        """
-        cache_key = self._cache_key(latitude, longitude, f"forecast_{days}")
-        cached = self._get_from_cache(cache_key)
-        if cached:
-            return {**cached, "cached": True}
-
-        url = f"{self.base_url}/forecast"
-        params = {
-            "latitude": latitude,
-            "longitude": longitude,
-            "daily": [
-                "temperature_2m_max",
-                "temperature_2m_min",
-                "precipitation_sum",
-                "precipitation_probability_max",
-                "weather_code",
-                "wind_speed_10m_max",
-                "et0_fao_evapotranspiration",
-            ],
-            "forecast_days": min(max(1, days), 14),
-            "timezone": "auto",
-        }
-
-        try:
-            async with httpx.AsyncClient(timeout=8.0) as client:
-                resp = await client.get(url, params=params)
-                resp.raise_for_status()
-                data = resp.json()
-
-            daily = data.get("daily", {})
-            time_series = daily.get("time", [])
-
-            forecast_days = []
-            for i, date_str in enumerate(time_series):
-                def _get_val(key, default_val):
-                    arr = daily.get(key, [])
-                    return arr[i] if (isinstance(arr, list) and i < len(arr)) else default_val
-
-                w_code = _get_val("weather_code", 0)
-                forecast_days.append({
-                    "date": date_str,
-                    "temp_max": _get_val("temperature_2m_max", 28.0),
-                    "temp_min": _get_val("temperature_2m_min", 18.0),
-                    "precipitation_sum": _get_val("precipitation_sum", 0.0),
-                    "rain_probability": _get_val("precipitation_probability_max", 0),
-                    "weather_code": w_code,
-                    "condition": WMO_WEATHER_CODES.get(w_code, "Clear"),
-                    "max_wind_speed": _get_val("wind_speed_10m_max", 12.0),
-                    "et0_evapotranspiration": _get_val("et0_fao_evapotranspiration", 3.5) if "et0_fao_evapotranspiration" in daily else None,
-                })
-
-            result = {
-                "latitude": latitude,
-                "longitude": longitude,
-                "forecast_days": forecast_days,
-                "next_24h_rain_probability": forecast_days[0]["rain_probability"] if forecast_days else 0,
-                "next_24h_precipitation_mm": forecast_days[0]["precipitation_sum"] if forecast_days else 0.0,
-                "next_24h_et0_mm": forecast_days[0].get("et0_evapotranspiration") if forecast_days else None,
-            }
-
-            self._save_to_cache(cache_key, result)
-            return {**result, "cached": False}
-        except Exception as e:
-            logger.error(f"Failed to query Open-Meteo forecast: {e}")
-            stale = self._cache.get(cache_key)
-            if stale:
-                return {**stale["data"], "cached": True, "stale": True}
-
-            # Return empty forecast fallback
-            return {
-                "latitude": latitude,
-                "longitude": longitude,
-                "forecast_days": [],
-                "next_24h_rain_probability": 10,
-                "next_24h_precipitation_mm": 0.0,
-                "next_24h_et0_mm": None,
-                "fallback": True,
-            }
+    weather_code = int(current.get("weather_code") or 0)
+    return {
+        "latitude": round(float(data.get("latitude", lat)), 4),
+        "longitude": round(float(data.get("longitude", lon)), 4),
+        "temperature": temp,
+        "humidity": humidity,
+        "rainfall": rainfall,
+        "month": month,
+        "weather_code": weather_code,
+        "weather_label": describe_weather_code(weather_code),
+        "observed_at": observed_at or datetime.now().isoformat(timespec="minutes"),
+        "timezone": str(data.get("timezone") or ""),
+        "source": "Open-Meteo",
+    }
 
 
-weather_service = WeatherService()
+async def get_live_weather(
+    *,
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    location: Optional[str] = None,
+    default_location: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Resolve live weather either from explicit GPS coordinates (lat, lon) or
+    from a place name (location or user profile default_location).
+    """
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            if lat is not None and lon is not None:
+                forecast = await _fetch_open_meteo_forecast(client, lat, lon)
+                label = (location or "").strip()
+                if not label:
+                    label = await _reverse_geocode_best_effort(client, lat, lon) or ""
+                if not label:
+                    label = (default_location or "").strip()
+                if not label:
+                    tz = forecast.get("timezone") or f"{lat:.2f}, {lon:.2f}"
+                    label = f"Current GPS Location ({tz})"
+                forecast["location_name"] = label
+                return forecast
+
+            target_query = (location or "").strip() or (default_location or "").strip()
+            if not target_query:
+                raise WeatherLookupError(
+                    400,
+                    "Please allow GPS access or enter a village, town, or district name to fetch weather.",
+                )
+
+            geo = await _geocode_location(client, target_query)
+            forecast = await _fetch_open_meteo_forecast(client, geo["latitude"], geo["longitude"])
+            forecast["location_name"] = geo["location_name"]
+            return forecast
+
+    except WeatherLookupError:
+        raise
+    except httpx.TimeoutException:
+        logger.warning("Live weather lookup timed out.")
+        raise WeatherLookupError(
+            504,
+            "Weather lookup timed out. Please try again or adjust the sliders manually.",
+        )
+    except httpx.HTTPError as exc:
+        logger.warning(f"Live weather HTTP failure: {exc}")
+        raise WeatherLookupError(
+            502,
+            "Could not reach the live weather service right now. You can still use the sliders below.",
+        )

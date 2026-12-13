@@ -2,7 +2,6 @@
 CropPulse – AI-Powered Crop Intelligence Platform
 FastAPI Application Entry Point.
 Configures middleware, routers, CORS, rate limiting, structured logging, and lifespan events.
-PyTorch EfficientNet-B0 + XGBoost + Open-Meteo + MongoDB Atlas.
 """
 
 import os
@@ -30,21 +29,18 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
 from backend.config import settings
-from backend.database import db
+from backend.db.session import db_manager, run_db
 from backend.ai.disease.model_manager import disease_model_manager
-from backend.ai.soil.model_manager import soil_model_manager
+from backend.ai.risk.model_manager import risk_model_manager
+from backend.ai.nlp.model_manager import intent_model_manager
+from backend.ai.rag.vector_store import select_active_vector_store
 from backend.routers import (
     auth,
     disease,
-    soil,
-    weather,
     risk,
-    irrigation,
-    map_router,
+    nlp,
+    assistant,
     history,
-    notifications,
-    reports,
-    admin,
     files,
 )
 
@@ -59,7 +55,7 @@ logger.add(
     format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan> - <level>{message}</level>",
 )
 try:
-    logger.add(settings.LOG_FILE, rotation="10 MB", retention="30 days", level=settings.LOG_LEVEL, enqueue=True)
+    logger.add(settings.LOG_FILE, rotation="10 MB", retention="30 days", level=settings.LOG_LEVEL)
 except Exception:
     pass
 
@@ -76,26 +72,30 @@ async def lifespan(app: FastAPI):
     """Startup and shutdown lifecycle management."""
     logger.info("🌿 CropPulse Crop Intelligence Platform starting up...")
 
-    # 1. Connect database
+    # 1. Initialize PostgreSQL + pgvector schema cleanly
     try:
-        await db.connect()
-        logger.info("✅ MongoDB Atlas client connected and indexed")
+        if db_manager.init_schema():
+            logger.info(f"✅ Database initialized ({db_manager.engine_label})")
+        else:
+            logger.warning(f"⚠️ Database schema init incomplete ({db_manager.engine_label})")
     except Exception as e:
-        logger.warning(f"⚠️ Database connection not established at startup: {e}")
+        logger.warning(f"⚠️ Database initialization deferred: {e}")
 
     # 2. Pre-load AI models once
     logger.info("🤖 Initializing AI Model Managers...")
     disease_model_manager.load_model()
-    soil_model_manager.load_model()
+    risk_model_manager.load_model()
+    intent_model_manager.load_model()
 
-    # 3. Create upload temp directory
+    # 3. Create upload temp & local storage directories
     os.makedirs(settings.UPLOAD_TEMP_DIR, exist_ok=True)
+    os.makedirs(settings.STORAGE_DIR, exist_ok=True)
     logger.info(f"✅ Upload directory ready: {settings.UPLOAD_TEMP_DIR}")
 
     yield
 
     # Shutdown
-    await db.disconnect()
+    db_manager.close()
     logger.info("👋 CropPulse API shutting down...")
 
 
@@ -103,14 +103,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="CropPulse API",
     description=(
-        "CropPulse — Production-Grade AI Agricultural Intelligence Platform.\n\n"
+        "CropPulse — AI-Powered Crop Health & Farmer Intelligence Platform.\n\n"
         "Features:\n"
-        "- 🍃 PyTorch EfficientNet-B0 Disease Detection with Grad-CAM\n"
-        "- 🌦️ Open-Meteo Weather Intelligence & Forecast Caching\n"
-        "- 💧 Tabular Machine Learning Soil Moisture Prediction\n"
-        "- ⚠️ Multi-Factor Crop Disease Risk Assessment Engine\n"
-        "- 🚜 Precision Irrigation Recommendation Engine\n"
-        "- 🗺️ GIS Geospatial Farm Health Monitoring\n"
+        "- PyTorch Leaf Disease Detection with Grad-CAM\n"
+        "- Crop Disease Risk Assessment\n"
+        "- Farmer Query Intent Understanding (TF-IDF + Logistic Regression)\n"
+        "- Grounded AI Farmer Assistant (Sentence Transformers + pgvector RAG + Gemini)\n"
     ),
     version="2.0.0",
     docs_url="/api/docs",
@@ -213,16 +211,11 @@ API_PREFIX = "/api/v1"
 
 app.include_router(auth.router,          prefix=f"{API_PREFIX}/auth",          tags=["Authentication"])
 app.include_router(disease.router,       prefix=f"{API_PREFIX}/disease",       tags=["Disease Detection (PyTorch)"])
-app.include_router(soil.router,          prefix=f"{API_PREFIX}/soil",          tags=["Soil Moisture Prediction"])
-app.include_router(weather.router,       prefix=f"{API_PREFIX}/weather",       tags=["Weather Intelligence (Open-Meteo)"])
 app.include_router(risk.router,          prefix=f"{API_PREFIX}/risk",          tags=["Crop Disease Risk Engine"])
-app.include_router(irrigation.router,    prefix=f"{API_PREFIX}/irrigation",    tags=["Precision Irrigation"])
-app.include_router(map_router.router,    prefix=f"{API_PREFIX}/map",           tags=["GIS Farm Monitoring"])
-app.include_router(history.router,       prefix=f"{API_PREFIX}/history",       tags=["Unified History"])
-app.include_router(notifications.router, prefix=f"{API_PREFIX}/notifications", tags=["Notifications & Alerts"])
-app.include_router(reports.router,       prefix=f"{API_PREFIX}/reports",       tags=["PDF Reports (ReportLab)"])
-app.include_router(admin.router,         prefix=f"{API_PREFIX}/admin",         tags=["Admin Management"])
-app.include_router(files.router,         prefix=f"{API_PREFIX}/files",         tags=["File Storage (GridFS)"])
+app.include_router(nlp.router,           prefix=f"{API_PREFIX}/nlp",           tags=["NLP Query Understanding"])
+app.include_router(assistant.router,     prefix=f"{API_PREFIX}/assistant",     tags=["AI Farmer Assistant (RAG + Gemini)"])
+app.include_router(history.router,       prefix=f"{API_PREFIX}/history",       tags=["Diagnosis History"])
+app.include_router(files.router,         prefix=f"{API_PREFIX}/files",         tags=["File Storage"])
 
 
 # ── Root & System Health Endpoints ───────────────────────────────────────────
@@ -238,25 +231,27 @@ async def root():
 
 @app.get("/api/health", tags=["Health"])
 async def health_check():
-    """System health check verifying database and AI subsystem statuses."""
-    db_ok = False
-    if db.client:
-        try:
-            await db.client.admin.command("ping")
-            db_ok = True
-        except Exception:
-            db_ok = False
+    """System health check verifying PostgreSQL and AI subsystem statuses."""
+    db_ok = await run_db(db_manager.ping)
 
     disease_meta = disease_model_manager.get_metadata()
-    soil_meta = soil_model_manager.get_metadata()
+    risk_meta = risk_model_manager.get_metadata()
+    nlp_meta = intent_model_manager.get_metadata()
+    rag_store = await run_db(select_active_vector_store, True)
+    chunks_count = await run_db(rag_store.count)
 
     return {
         "status": "healthy" if db_ok else "degraded",
         "timestamp": time.time(),
-        "database": {"connected": db_ok, "engine": "MongoDB Atlas"},
+        "database": {"connected": db_ok, "engine": db_manager.engine_label},
         "subsystems": {
             "disease_ai": disease_meta,
-            "soil_ml": soil_meta,
-            "weather_service": "active",
+            "risk_ml": risk_meta,
+            "nlp_intent": nlp_meta,
+            "assistant_rag": {
+                "vector_backend": getattr(rag_store, "backend_name", "unknown"),
+                "indexed_chunks": chunks_count,
+                "gemini_configured": bool(settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip()),
+            },
         },
     }

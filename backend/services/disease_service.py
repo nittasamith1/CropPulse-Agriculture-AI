@@ -9,11 +9,10 @@ from loguru import logger
 from fastapi import UploadFile
 
 from backend.ai.disease.predictor import disease_predictor, ModelNotAvailableError
-from backend.ai.intelligence.recommendation_engine import get_disease_recommendations, get_crop_from_class
+from backend.db.session import run_db
+from backend.ai.intelligence.recommendation_engine import get_disease_recommendations
 from backend.services.file_service import file_service
 from backend.repositories.prediction_repository import prediction_repository
-from backend.repositories.farm_repository import farm_repository
-from backend.services.notification_service import notification_service
 from backend.utils.helpers import generate_id, utc_now
 from backend.utils.validators import validate_image_upload
 
@@ -34,10 +33,9 @@ _UNCERTAIN_RECOMMENDATIONS = {
 
 
 class DiseaseService:
-    def __init__(self, predictor=disease_predictor, pred_repo=prediction_repository, farm_repo=farm_repository):
+    def __init__(self, predictor=disease_predictor, pred_repo=prediction_repository):
         self.predictor = predictor
         self.pred_repo = pred_repo
-        self.farm_repo = farm_repo
 
     async def detect_disease(
         self,
@@ -65,9 +63,11 @@ class DiseaseService:
             metadata={"user_id": user_id, "category": "leaf"},
         )
 
-        # 3. PyTorch Model Inference
+        # 3. PyTorch Model Inference (run off event loop)
         # Raises ModelNotAvailableError if weights are missing
-        pred_result = self.predictor.predict(image_bytes=image_bytes, crop_hint=crop_type)
+        pred_result = await run_db(
+            self.predictor.predict, image_bytes=image_bytes, crop_hint=crop_type
+        )
 
         # 4. Resolve Agronomic Recommendations
         # UNCERTAIN predictions get a generic "retake image" response,
@@ -82,17 +82,7 @@ class DiseaseService:
                 is_healthy=pred_result["is_healthy"],
             )
 
-        # 5. Farm Geospatial Linking
-        farm_lat, farm_lon, district, state = latitude, longitude, None, None
-        if farm_id:
-            farm_doc = await self.farm_repo.get(farm_id)
-            if farm_doc:
-                farm_lat = farm_lat or farm_doc.get("latitude")
-                farm_lon = farm_lon or farm_doc.get("longitude")
-                district = farm_doc.get("district")
-                state = farm_doc.get("state")
-
-        # 6. Build Document Record
+        # 5. Build Document Record
         prediction_id = generate_id("dpred")
         now = utc_now()
 
@@ -104,51 +94,34 @@ class DiseaseService:
             "disease_name": pred_result["disease_name"],
             "disease_class_key": pred_result["disease_class_key"],
             "confidence": pred_result["confidence"],
+            "confidence_margin": pred_result.get("confidence_margin"),
+            "normalized_entropy": pred_result.get("normalized_entropy"),
             "prediction_status": prediction_status,
             "severity": pred_result["severity"],
             "is_healthy": pred_result["is_healthy"],
             "crop_type": detected_crop,
+            "is_supported_crop": pred_result.get("is_supported_crop", True),
+            "crop_mismatch": pred_result.get("crop_mismatch", False),
+            "crop_warning": pred_result.get("crop_warning"),
+            "quality_warning": pred_result.get("quality_warning"),
+            "image_quality": pred_result.get("image_quality"),
+            "uncertainty_reason": pred_result.get("uncertainty_reason"),
             "treatments": recommendations.get("treatments", []),
             "prevention_tips": recommendations.get("prevention", []),
             "recommended_pesticides": recommendations.get("pesticides", []),
-            # Store under both keys so old and new frontend both work
             "organic_remedies": recommendations.get("organic", []),
             "organic_alternatives": recommendations.get("organic", []),
             "top_3": pred_result.get("top_3", []),
             "explanation_available": pred_result.get("explanation_available", False),
             "explanation_data_uri": pred_result.get("explanation_data_uri"),
-            "latitude": farm_lat,
-            "longitude": farm_lon,
-            "district": district,
-            "state": state,
             "notes": notes,
+            "model_architecture": pred_result.get("model_architecture", "Unknown"),
             "model_version": pred_result.get("model_version", "1.0.0"),
             "created_at": now,
         }
 
-        # 7. Persist to MongoDB
+        # 6. Persist prediction
         await self.pred_repo.save_disease_prediction(prediction_doc)
-
-        # 8. Notification only for confirmed moderate/severe disease detections
-        if prediction_status == "DISEASE_DETECTED" and pred_result["severity"] in ["moderate", "severe"]:
-            try:
-                await notification_service.disease_detected_alert(
-                    user_id=user_id,
-                    disease_name=pred_result["disease_name"],
-                    severity=pred_result["severity"],
-                    farm_name=farm_id or "Farm",
-                    prediction_id=prediction_id,
-                )
-            except Exception as e:
-                logger.warning(f"Failed to emit notification: {e}")
-
-        # Update farm metadata if farm_id was provided
-        if farm_id:
-            await self.farm_repo.update(farm_id, {
-                "last_disease": pred_result["disease_name"],
-                "last_severity": pred_result["severity"],
-                "last_prediction_date": now,
-            })
 
         return prediction_doc
 
