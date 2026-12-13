@@ -13,6 +13,7 @@ import {
 import { apiClient, resolveApiUrl } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { CropPulseMark } from "../components/CropPulseLogo";
+import { LeafImage } from "../components/LeafImage";
 import { DiseaseStatusBadge } from "../components/StatusBadge";
 import { SpeakButton } from "../components/SpeakButton";
 import type { DashboardSummary } from "../types/api";
@@ -191,7 +192,7 @@ export function DashboardPage() {
                 key={item.prediction_id}
                 className="flex items-center gap-4 rounded-2xl border border-oat-200 bg-oat-50/50 p-3.5"
               >
-                <img
+                <LeafImage
                   src={resolveApiUrl(item.image_url)}
                   alt={item.disease_name}
                   className="h-16 w-16 shrink-0 rounded-xl border border-oat-200 object-cover"

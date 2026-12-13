@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera, CloudSunRain, FileText, History } from "lucide-react";
 import { apiClient, resolveApiUrl } from "../api/client";
+import { LeafImage } from "../components/LeafImage";
 import { DiseaseStatusBadge, RiskLevelBadge } from "../components/StatusBadge";
 import type { DiseasePrediction, RiskPrediction } from "../types/api";
 
@@ -119,7 +120,7 @@ export function HistoryPage() {
                   className="flex flex-col justify-between gap-4 rounded-3xl border border-oat-200 bg-white p-4 shadow-card"
                 >
                   <div className="flex items-start gap-4">
-                    <img
+                    <LeafImage
                       src={resolveApiUrl(item.image_url)}
                       alt={item.disease_name}
                       className="h-20 w-20 shrink-0 rounded-2xl border border-oat-200 object-cover"

@@ -43,6 +43,14 @@ async def test_local_file_storage_roundtrip_and_traversal_guard(tmp_path):
     assert name == "leaf.jpg"
     assert ctype == "image/jpeg"
 
+    # Simulate ephemeral container disk wipe; read_file must recover from SQL StoredFileORM
+    for f in tmp_path.glob(f"{file_id}.*"):
+        f.unlink()
+    recovered_data, recovered_name, recovered_type = await store.read_file(file_id)
+    assert recovered_data == b"hello-leaf"
+    assert recovered_name == "leaf.jpg"
+    assert recovered_type == "image/jpeg"
+
     with pytest.raises(ValueError):
         await store.read_file("../secret")
 

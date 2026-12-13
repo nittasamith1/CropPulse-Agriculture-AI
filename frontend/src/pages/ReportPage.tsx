@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, Printer } from "lucide-react";
 import { apiClient, resolveApiUrl } from "../api/client";
 import { CropPulseMark } from "../components/CropPulseLogo";
+import { LeafImage } from "../components/LeafImage";
 import { SpeakButton } from "../components/SpeakButton";
 import { DiseaseStatusBadge } from "../components/StatusBadge";
 import type { DiagnosisReport, DiseasePrediction } from "../types/api";
@@ -99,7 +100,7 @@ export function ReportPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-oat-200 bg-oat-50 p-3">
             <p className="mb-2 text-xs font-extrabold uppercase text-soil-700">Leaf Photo</p>
-            <img
+            <LeafImage
               src={resolveApiUrl(report.image_url)}
               alt={report.disease_name}
               className="h-56 w-full rounded-xl bg-white object-contain"

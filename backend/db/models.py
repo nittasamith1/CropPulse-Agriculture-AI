@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     JSON,
+    LargeBinary,
     String,
     Text,
 )
@@ -65,6 +66,19 @@ class ResetTokenORM(Base):
     email = Column(String(255), nullable=False, index=True)
     type = Column(String(32), nullable=False, default="reset_password")
     expires_at = Column(DateTime(timezone=True), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class StoredFileORM(Base):
+    """Persistent binary blob store so uploaded leaf photos survive ephemeral container restarts."""
+
+    __tablename__ = "stored_files"
+
+    file_id = Column(String(128), primary_key=True)
+    filename = Column(String(255), nullable=False)
+    content_type = Column(String(128), nullable=False, default="application/octet-stream")
+    size_bytes = Column(Integer, nullable=False, default=0)
+    content = Column(LargeBinary, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_utcnow)
 
 

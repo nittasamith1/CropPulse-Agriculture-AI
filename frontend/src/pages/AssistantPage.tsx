@@ -81,7 +81,7 @@ export function AssistantPage() {
     setBusy(true);
 
     try {
-      const res = await apiClient.askAssistant({
+      const payload = {
         query: trimmed,
         session_id: sessionId,
         crop_type: diagnosisCtx?.crop_type || undefined,
@@ -97,7 +97,17 @@ export function AssistantPage() {
             }
           : undefined,
         conversation_history: historyTurns,
-      });
+      };
+
+      let res;
+      try {
+        res = await apiClient.askAssistant(payload);
+      } catch (firstErr) {
+        if (firstErr instanceof ApiError) throw firstErr;
+        // Brief retry if Render server is waking from idle sleep
+        await new Promise((r) => setTimeout(r, 1500));
+        res = await apiClient.askAssistant(payload);
+      }
 
       if (res.session_id) setSessionId(res.session_id);
 
@@ -115,7 +125,9 @@ export function AssistantPage() {
       ]);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Could not reach the Farm Helper right now."
+        err instanceof ApiError
+          ? err.message
+          : "Farm Helper server is waking up or busy right now. Please tap Ask again in a few seconds."
       );
     } finally {
       setBusy(false);

@@ -255,3 +255,67 @@ def test_risk_weather_by_location_name_and_validation(client, monkeypatch):
     # Missing both coords & location when test_user has no district/state
     missing = client.get("/api/v1/risk/weather")
     assert missing.status_code == 400
+
+
+def test_risk_weather_auto_ip_fallback(client, monkeypatch):
+    class _Resp:
+        def __init__(self, status_code, payload):
+            self.status_code = status_code
+            self._payload = payload
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise RuntimeError("HTTP error")
+
+        def json(self):
+            return self._payload
+
+    class _MockAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        async def get(self, url, params=None, timeout=None):
+            if "ipwho.is" in url:
+                assert "61.3.224.61" in url
+                return _Resp(
+                    200,
+                    {
+                        "success": True,
+                        "city": "Hyderabad",
+                        "region": "Telangana",
+                        "country": "India",
+                        "latitude": 17.385,
+                        "longitude": 78.4867,
+                    },
+                )
+            return _Resp(
+                200,
+                {
+                    "latitude": 17.385,
+                    "longitude": 78.4867,
+                    "timezone": "Asia/Kolkata",
+                    "current": {
+                        "time": "2026-09-10T11:00",
+                        "temperature_2m": 30.2,
+                        "relative_humidity_2m": 74,
+                        "precipitation": 0.5,
+                        "weather_code": 2,
+                    },
+                    "daily": {"precipitation_sum": [1.8]},
+                },
+            )
+
+    monkeypatch.setattr("backend.services.weather_service.httpx.AsyncClient", _MockAsyncClient)
+    res = client.get("/api/v1/risk/weather?auto=true", headers={"X-Forwarded-For": "61.3.224.61"})
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data["location_name"] == "Hyderabad, Telangana, India"
+    assert data["temperature"] == 30.2
+    assert data["humidity"] == 74.0
+    assert data["rainfall"] == 1.8

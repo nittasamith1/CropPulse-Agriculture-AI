@@ -209,6 +209,56 @@ class PgVectorKnowledgeStore:
         results.sort(key=lambda r: r["similarity"], reverse=True)
         return results[:top_k]
 
+    def search_lexical(
+        self,
+        query: str,
+        top_k: int = 4,
+        min_similarity: float = 0.08,
+        crop_filter: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Lightweight ~1 MB TF-IDF cosine retrieval fallback when SentenceTransformer
+        is disabled in memory-constrained cloud runtimes (e.g. Render 512 MB).
+        """
+        if not self._loaded:
+            self._load()
+        if not self._chunks or not (query or "").strip():
+            return []
+
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        from sklearn.metrics.pairwise import linear_kernel
+
+        if self._tfidf_vectorizer is None or self._tfidf_matrix is None:
+            docs = [
+                f"{c.get('source_title', '')} {' '.join(c.get('crops', []))} {c.get('content', '')}"
+                for c in self._chunks
+            ]
+            self._tfidf_vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english")
+            self._tfidf_matrix = self._tfidf_vectorizer.fit_transform(docs)
+
+        q_vec = self._tfidf_vectorizer.transform([query.strip()])
+        sims = linear_kernel(self._tfidf_matrix, q_vec).ravel()
+        ranked_indices = np.argsort(sims)[::-1]
+
+        results: List[Dict[str, Any]] = []
+        for idx in ranked_indices:
+            sim_val = float(sims[int(idx)])
+            chunk = self._chunks[int(idx)]
+            crops = chunk.get("crops", [])
+            if crop_filter and crops:
+                crop_lower = crop_filter.strip().lower()
+                crops_lower = {c.lower() for c in crops}
+                if "general" not in crops_lower and crop_lower not in crops_lower:
+                    sim_val *= 0.85
+            if sim_val < min_similarity:
+                continue
+            results.append({**chunk, "similarity": round(sim_val, 4)})
+            if len(results) >= top_k * 2:
+                break
+
+        results.sort(key=lambda r: r["similarity"], reverse=True)
+        return results[:top_k]
+
 
 class LocalKnowledgeVectorStore:
     """
@@ -228,6 +278,8 @@ class LocalKnowledgeVectorStore:
         self.metadata_path = resolve_repo_path(metadata_path)
         self._chunks: List[Dict[str, Any]] = []
         self._embeddings: Optional[np.ndarray] = None
+        self._tfidf_vectorizer = None
+        self._tfidf_matrix = None
         self._loaded = False
 
     def _load(self) -> None:
@@ -239,6 +291,8 @@ class LocalKnowledgeVectorStore:
         else:
             self._chunks = []
             self._embeddings = np.zeros((0, EMBEDDING_DIM), dtype=np.float32)
+        self._tfidf_vectorizer = None
+        self._tfidf_matrix = None
         self._loaded = True
 
     def upsert_chunks(self, chunks: List[Dict[str, Any]], embeddings: np.ndarray) -> int:
@@ -306,6 +360,56 @@ class LocalKnowledgeVectorStore:
                 crops_lower = {c.lower() for c in crops}
                 if "general" not in crops_lower and crop_lower not in crops_lower:
                     sim_val *= 0.88
+            if sim_val < min_similarity:
+                continue
+            results.append({**chunk, "similarity": round(sim_val, 4)})
+            if len(results) >= top_k * 2:
+                break
+
+        results.sort(key=lambda r: r["similarity"], reverse=True)
+        return results[:top_k]
+
+    def search_lexical(
+        self,
+        query: str,
+        top_k: int = 4,
+        min_similarity: float = 0.08,
+        crop_filter: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Lightweight ~1 MB TF-IDF cosine retrieval fallback when SentenceTransformer
+        is disabled in memory-constrained cloud runtimes (e.g. Render 512 MB).
+        """
+        if not self._loaded:
+            self._load()
+        if not self._chunks or not (query or "").strip():
+            return []
+
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        from sklearn.metrics.pairwise import linear_kernel
+
+        if self._tfidf_vectorizer is None or self._tfidf_matrix is None:
+            docs = [
+                f"{c.get('source_title', '')} {' '.join(c.get('crops', []))} {c.get('content', '')}"
+                for c in self._chunks
+            ]
+            self._tfidf_vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english")
+            self._tfidf_matrix = self._tfidf_vectorizer.fit_transform(docs)
+
+        q_vec = self._tfidf_vectorizer.transform([query.strip()])
+        sims = linear_kernel(self._tfidf_matrix, q_vec).ravel()
+        ranked_indices = np.argsort(sims)[::-1]
+
+        results: List[Dict[str, Any]] = []
+        for idx in ranked_indices:
+            sim_val = float(sims[int(idx)])
+            chunk = self._chunks[int(idx)]
+            crops = chunk.get("crops", [])
+            if crop_filter and crops:
+                crop_lower = crop_filter.strip().lower()
+                crops_lower = {c.lower() for c in crops}
+                if "general" not in crops_lower and crop_lower not in crops_lower:
+                    sim_val *= 0.85
             if sim_val < min_similarity:
                 continue
             results.append({**chunk, "similarity": round(sim_val, 4)})

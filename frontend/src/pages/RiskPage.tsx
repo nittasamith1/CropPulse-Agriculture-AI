@@ -120,6 +120,27 @@ export function RiskPage() {
     [runRiskPrediction]
   );
 
+  const fetchAutoWeatherFallback = useCallback(
+    async (fallbackMsg?: string) => {
+      setWeatherLoading(true);
+      try {
+        const weather = await apiClient.getLiveWeather({ auto: true });
+        setWeatherError("");
+        await applyLiveWeatherAndPredict(weather);
+      } catch (err) {
+        setWeatherError(
+          fallbackMsg ||
+            (err instanceof ApiError
+              ? err.message
+              : "Could not detect your location automatically. Enter your village, town, or district above.")
+        );
+      } finally {
+        setWeatherLoading(false);
+      }
+    },
+    [applyLiveWeatherAndPredict]
+  );
+
   const fetchByCoords = useCallback(
     async (lat: number, lon: number) => {
       setWeatherLoading(true);
@@ -165,34 +186,45 @@ export function RiskPage() {
     [applyLiveWeatherAndPredict]
   );
 
-  const handleUseGps = useCallback(() => {
-    if (!("geolocation" in navigator)) {
-      setWeatherError("GPS is not supported on this browser. Please enter your town or district.");
-      return;
-    }
-    setWeatherLoading(true);
-    setWeatherError("");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        fetchByCoords(pos.coords.latitude, pos.coords.longitude);
-      },
-      (geoErr) => {
-        setWeatherLoading(false);
-        if (geoErr.code === geoErr.PERMISSION_DENIED) {
-          setWeatherError(
-            "Location permission was declined. Enter your village, town, or district name instead."
-          );
+  const handleUseGps = useCallback(
+    (fallbackToAutoOnError = false) => {
+      if (!("geolocation" in navigator)) {
+        if (fallbackToAutoOnError) {
+          fetchAutoWeatherFallback();
         } else {
-          setWeatherError(
-            "Could not detect GPS coordinates right now. Please type your town or district name."
-          );
+          setWeatherError("GPS is not supported on this browser. Please enter your town or district.");
         }
-      },
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
-    );
-  }, [fetchByCoords]);
+        return;
+      }
+      setWeatherLoading(true);
+      setWeatherError("");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          fetchByCoords(pos.coords.latitude, pos.coords.longitude);
+        },
+        (geoErr) => {
+          setWeatherLoading(false);
+          if (fallbackToAutoOnError) {
+            fetchAutoWeatherFallback();
+            return;
+          }
+          if (geoErr.code === geoErr.PERMISSION_DENIED) {
+            setWeatherError(
+              "Location permission was declined. Enter your village, town, or district name instead."
+            );
+          } else {
+            setWeatherError(
+              "Could not detect GPS coordinates right now. Please type your town or district name."
+            );
+          }
+        },
+        { enableHighAccuracy: false, timeout: 4500, maximumAge: 300000 }
+      );
+    },
+    [fetchAutoWeatherFallback, fetchByCoords]
+  );
 
-  // Automatically fetch live weather on page open (GPS if permitted or no profile location; else saved profile location)
+  // Automatically fetch live weather on page open (GPS -> saved profile -> IP region fallback)
   useEffect(() => {
     if (autoFetchedRef.current) return;
     autoFetchedRef.current = true;
@@ -203,7 +235,7 @@ export function RiskPage() {
         try {
           const perm = await navigator.permissions.query({ name: "geolocation" });
           if (!cancelled && perm.state === "granted") {
-            handleUseGps();
+            handleUseGps(true);
             return;
           }
         } catch {
@@ -213,13 +245,23 @@ export function RiskPage() {
 
       if (profileLocation) {
         if (!cancelled) {
-          await fetchByLocationName(profileLocation);
+          setWeatherLoading(true);
+          try {
+            const weather = await apiClient.getLiveWeather({ location: profileLocation });
+            if (!cancelled) await applyLiveWeatherAndPredict(weather);
+          } catch {
+            if (!cancelled) await fetchAutoWeatherFallback();
+          } finally {
+            if (!cancelled) setWeatherLoading(false);
+          }
         }
         return;
       }
 
       if (!cancelled && "geolocation" in navigator) {
-        handleUseGps();
+        handleUseGps(true);
+      } else if (!cancelled) {
+        await fetchAutoWeatherFallback();
       }
     };
 
@@ -227,7 +269,7 @@ export function RiskPage() {
     return () => {
       cancelled = true;
     };
-  }, [fetchByLocationName, handleUseGps, profileLocation]);
+  }, [applyLiveWeatherAndPredict, fetchAutoWeatherFallback, handleUseGps, profileLocation]);
 
   const applyPreset = (p: (typeof WEATHER_PRESETS)[number]) => {
     setLiveWeather(null);
@@ -318,7 +360,7 @@ export function RiskPage() {
             <button
               type="button"
               disabled={weatherLoading}
-              onClick={handleUseGps}
+              onClick={() => handleUseGps(false)}
               className="inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-crop-200 bg-crop-50 px-4 py-2.5 text-sm font-extrabold text-crop-800 transition hover:bg-crop-100 disabled:opacity-60"
             >
               <LocateFixed className="h-4 w-4" />
@@ -383,7 +425,13 @@ export function RiskPage() {
             </label>
             <select
               value={cropType}
-              onChange={(e) => setCropType(e.target.value)}
+              onChange={(e) => {
+                const nextCrop = e.target.value;
+                setCropType(nextCrop);
+                if (liveWeather || result) {
+                  runRiskPrediction(nextCrop, temperature, humidity, rainfall, month);
+                }
+              }}
               className="w-full rounded-2xl border border-oat-200 bg-oat-50 px-4 py-3 text-base font-bold text-soil-900 outline-none focus:border-crop-600 focus:bg-white"
             >
               {SUPPORTED_CROPS.map((crop) => (

@@ -13,7 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { apiClient, ApiError } from "../api/client";
-import { CropPicker } from "../components/CropPicker";
+import { CropPicker, SUPPORTED_CROPS } from "../components/CropPicker";
 import { SpeakButton } from "../components/SpeakButton";
 import { DiseaseStatusBadge } from "../components/StatusBadge";
 import type { DiseasePrediction } from "../types/api";
@@ -64,13 +64,21 @@ export function DetectPage() {
 
   const spokenSummary = result
     ? result.prediction_status === "UNCERTAIN"
-      ? `The photo was unclear or uncertain for ${result.disease_name}. ${
-          result.uncertainty_reason || ""
-        } Please take a closer, bright, sharp photo of a single leaf.`
-      : `${result.is_healthy ? "Good news! Your plant looks healthy." : `Possible issue found: ${result.disease_name}.`} Confidence is ${Math.round(
-          result.confidence * 100
-        )} percent. ${result.treatments?.[0] || ""}`
+      ? `${result.disease_name}. ${result.uncertainty_reason || "Please take a closer, bright photo of one leaf."}`
+      : `${result.is_healthy ? "Good news! Your plant looks healthy." : `Possible problem found: ${result.disease_name}.`} ${result.treatments?.[0] || ""}`
     : "";
+
+  const selectedCropInfo = SUPPORTED_CROPS.find(
+    (c) => c.value.toLowerCase() === selectedCrop.toLowerCase()
+  );
+  const selectedGuideOnly = Boolean(selectedCropInfo && selectedCropInfo.ready === false);
+
+  const matchStrengthLabel = (conf: number, status: string) => {
+    if (status === "UNCERTAIN") return "Not Clear Enough";
+    if (conf >= 0.85) return "Strong Match";
+    if (conf >= 0.65) return "Good Match";
+    return "Low Match";
+  };
 
   return (
     <div className="space-y-6">
@@ -109,6 +117,28 @@ export function DetectPage() {
             </div>
           </div>
           <CropPicker selected={selectedCrop} onSelect={setSelectedCrop} allowAuto />
+          {selectedGuideOnly && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-harvest-200 bg-harvest-50 px-4 py-3 text-xs font-semibold text-soil-900">
+              <span>
+                <strong>{selectedCropInfo?.label} photo scan is coming soon.</strong> You can get{" "}
+                {selectedCropInfo?.label} leaf care help right now in Farm Helper!
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate("/assistant", {
+                    state: {
+                      initialQuestion: `My ${selectedCropInfo?.value} leaves have spots or curling. What should I check?`,
+                    },
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-crop-700 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-crop-800"
+              >
+                <MessageCircleHeart className="h-3.5 w-3.5" />
+                <span>Ask Farm Helper</span>
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Step 2: Photo Upload + Visual Photo Quality Guide */}
@@ -185,9 +215,9 @@ export function DetectPage() {
                   <div className="flex items-start gap-2.5 text-amber-900">
                     <Leaf className="mt-0.5 h-5 w-5 shrink-0 text-harvest-600" />
                     <span>
-                      <strong>4 Priority Indian Crops:</strong> Paddy (Rice), Maize, Tomato, and
-                      Chilli. Uncertain or untrained crop scans never guess—they ask for a clearer
-                      photo or local expert check.
+                      <strong>Ready Crops:</strong> Photo scan works best on <strong>Maize</strong>{" "}
+                      and <strong>Tomato</strong>. Use <strong>Farm Helper</strong> for Paddy and
+                      Chilli questions.
                     </span>
                   </div>
                 </div>
@@ -225,7 +255,7 @@ export function DetectPage() {
         </section>
       </form>
 
-      {/* Step 3: Simple Visual Result */}
+      {/* Step 3: Clean, Simple Visual Result */}
       {result && (
         <section className="space-y-5 rounded-3xl border-2 border-crop-200 bg-white p-5 shadow-card sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -234,31 +264,29 @@ export function DetectPage() {
               <h2 className="mt-3 text-2xl font-extrabold text-soil-900">{result.disease_name}</h2>
               <p className="mt-1 text-sm font-semibold text-soil-700">
                 Crop: <span className="text-soil-900">{result.crop_type || "Detected Leaf"}</span>{" "}
-                · Certainty Bar: <strong>{Math.round(result.confidence * 100)}%</strong>
+                · {matchStrengthLabel(result.confidence, result.prediction_status)} (
+                <strong>{Math.round(result.confidence * 100)}%</strong>)
               </p>
             </div>
             <SpeakButton text={spokenSummary} label="Listen to Result" />
           </div>
 
-          {/* Visual Confidence Meter */}
-          <div className="rounded-2xl bg-oat-50 p-4">
-            <div className="mb-1.5 flex justify-between text-xs font-bold text-soil-800">
-              <span>How Sure the App Is</span>
-              <span>{Math.round(result.confidence * 100)}%</span>
+          {result.prediction_status !== "UNCERTAIN" && (
+            <div className="rounded-2xl bg-oat-50 p-4">
+              <div className="mb-1.5 flex justify-between text-xs font-bold text-soil-800">
+                <span>Match Clarity ({matchStrengthLabel(result.confidence, result.prediction_status)})</span>
+                <span>{Math.round(result.confidence * 100)}%</span>
+              </div>
+              <div className="h-3.5 w-full overflow-hidden rounded-full bg-oat-200">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    result.prediction_status === "HEALTHY" ? "bg-emerald-600" : "bg-red-600"
+                  }`}
+                  style={{ width: `${Math.min(100, Math.max(8, Math.round(result.confidence * 100)))}%` }}
+                />
+              </div>
             </div>
-            <div className="h-4 w-full overflow-hidden rounded-full bg-oat-200">
-              <div
-                className={`h-full rounded-full transition-all ${
-                  result.prediction_status === "HEALTHY"
-                    ? "bg-emerald-600"
-                    : result.prediction_status === "UNCERTAIN"
-                    ? "bg-harvest-500"
-                    : "bg-red-600"
-                }`}
-                style={{ width: `${Math.min(100, Math.max(5, Math.round(result.confidence * 100)))}%` }}
-              />
-            </div>
-          </div>
+          )}
 
           {result.image_quality?.enhancement_note && (
             <div className="flex items-start gap-2.5 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs font-bold text-sky-900">
@@ -267,32 +295,34 @@ export function DetectPage() {
             </div>
           )}
 
-          {/* Explicit Reliability / Blur / Unsupported Crop Warning */}
+          {/* Single Plain Guidance Notice when Uncertain */}
           {(result.prediction_status === "UNCERTAIN" ||
             result.quality_warning ||
             result.crop_warning) && (
-            <div className="rounded-2xl border-2 border-harvest-500/60 bg-harvest-50 p-4 text-harvest-600">
+            <div className="rounded-2xl border-2 border-harvest-500/50 bg-harvest-50 p-4">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-harvest-600" />
                 <div className="space-y-1 text-sm font-semibold text-soil-900">
-                  <p className="font-extrabold text-harvest-600">
-                    Important Safety Notice — Please Do Not Treat as Confirmed
+                  <p className="font-extrabold text-harvest-600">What Happened</p>
+                  <p>
+                    {result.uncertainty_reason ||
+                      result.quality_warning ||
+                      result.crop_warning}
                   </p>
-                  {result.uncertainty_reason && <p>{result.uncertainty_reason}</p>}
-                  {!result.uncertainty_reason && result.quality_warning && (
-                    <p>{result.quality_warning}</p>
-                  )}
-                  {!result.uncertainty_reason && result.crop_warning && (
-                    <p>{result.crop_warning}</p>
-                  )}
                 </div>
               </div>
             </div>
           )}
 
-          {/* Side-by-Side Original vs Grad-CAM Visual Explanation */}
+          {/* Photo & Spot Highlight (only show Grad-CAM panel when confirmed disease map exists) */}
           {previewUrl && (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div
+              className={`grid gap-4 ${
+                result.explanation_available && result.explanation_data_uri
+                  ? "sm:grid-cols-2"
+                  : ""
+              }`}
+            >
               <div className="rounded-2xl border border-oat-200 bg-oat-50 p-3">
                 <p className="mb-2 text-xs font-extrabold uppercase text-soil-700">
                   Your Leaf Photo
@@ -300,42 +330,34 @@ export function DetectPage() {
                 <img
                   src={previewUrl}
                   alt="Uploaded leaf"
-                  className="h-56 w-full rounded-xl object-contain bg-white"
+                  className="h-52 w-full rounded-xl bg-white object-contain"
                 />
               </div>
 
-              <div className="rounded-2xl border border-oat-200 bg-oat-50 p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-soil-700">
+              {result.explanation_available && result.explanation_data_uri && (
+                <div className="rounded-2xl border border-oat-200 bg-oat-50 p-3">
+                  <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase text-soil-700">
                     <Eye className="h-4 w-4 text-crop-700" /> Where the App Looked
                   </p>
+                  <img
+                    src={result.explanation_data_uri}
+                    alt="Leaf focus map"
+                    className="h-52 w-full rounded-xl bg-white object-contain"
+                  />
+                  <p className="mt-2 text-xs font-semibold text-soil-700">
+                    🔴 Red/yellow patches show the spots checked most closely.
+                  </p>
                 </div>
-                {result.explanation_available && result.explanation_data_uri ? (
-                  <>
-                    <img
-                      src={result.explanation_data_uri}
-                      alt="Grad-CAM disease focus map"
-                      className="h-56 w-full rounded-xl object-contain bg-white"
-                    />
-                    <p className="mt-2 text-xs font-semibold text-soil-700">
-                      🔴 Bright red/yellow patches show the spots the app checked most closely.
-                    </p>
-                  </>
-                ) : (
-                  <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-oat-300 bg-white p-4 text-center text-xs font-semibold text-soil-700">
-                    Spot highlight map is shown only when a clear disease pattern is confirmed.
-                  </div>
-                )}
-              </div>
+              )}
             </div>
           )}
 
           {/* Simple Action Steps */}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-2xl border border-crop-200 bg-crop-50/60 p-4">
-              <h3 className="text-base font-extrabold text-crop-800">What You Can Do Next</h3>
+              <h3 className="text-base font-extrabold text-crop-800">What To Do Now</h3>
               <ul className="mt-2.5 space-y-2 text-sm font-medium text-soil-900">
-                {result.treatments.map((step, i) => (
+                {result.treatments.slice(0, 3).map((step, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <span className="mt-0.5 font-extrabold text-crop-700">•</span>
                     <span>{step}</span>
@@ -345,9 +367,9 @@ export function DetectPage() {
             </div>
 
             <div className="rounded-2xl border border-oat-200 bg-oat-50 p-4">
-              <h3 className="text-base font-extrabold text-soil-900">How to Protect Future Crops</h3>
+              <h3 className="text-base font-extrabold text-soil-900">Keep Crops Safe</h3>
               <ul className="mt-2.5 space-y-2 text-sm font-medium text-soil-800">
-                {result.prevention_tips.map((tip, i) => (
+                {result.prevention_tips.slice(0, 3).map((tip, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <span className="mt-0.5 font-extrabold text-harvest-600">•</span>
                     <span>{tip}</span>

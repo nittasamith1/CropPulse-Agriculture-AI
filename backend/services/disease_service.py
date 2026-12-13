@@ -16,19 +16,19 @@ from backend.repositories.prediction_repository import prediction_repository
 from backend.utils.helpers import generate_id, utc_now
 from backend.utils.validators import validate_image_upload
 
-# Shown when model confidence is below threshold
+# Shown when photo clarity or certainty is not high enough
 _UNCERTAIN_RECOMMENDATIONS = {
     "treatments": [
-        "AI prediction confidence is too low for reliable treatment advice.",
-        "Upload a clear, close-up image of the affected leaf in good natural lighting.",
-        "Ensure the leaf fills at least 60% of the frame and is in sharp focus.",
+        "Take 1 close-up photo of a single leaf in bright outdoor daylight.",
+        "Hold the phone steady so the leaf spots look sharp and fill most of the screen.",
+        "Tap 'Ask Farm Helper' below to describe the spots in simple words.",
     ],
     "prevention": [
-        "Monitor the plant daily for visible symptom changes.",
-        "Consult a local agricultural extension officer if symptoms persist or worsen.",
+        "Check nearby plants to see if spots are spreading.",
+        "Ask a local KVK or agriculture officer before spraying any chemicals.",
     ],
-    "pesticides": ["No pesticide recommendation — diagnosis is uncertain. Do not apply chemicals without confirmed diagnosis."],
-    "organic": ["No organic remedy recommendation — diagnosis uncertain."],
+    "pesticides": ["Do not spray chemicals without a confirmed check."],
+    "organic": ["Wait for a clearer scan or local officer check first."],
 }
 
 

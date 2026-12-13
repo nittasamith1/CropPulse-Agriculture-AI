@@ -3,13 +3,14 @@ export interface CropOption {
   label: string;
   emoji: string;
   note?: string;
+  ready?: boolean;
 }
 
 export const SUPPORTED_CROPS: CropOption[] = [
-  { value: "Paddy", label: "Paddy (Rice)", emoji: "🌾", note: "ICAR dataset target" },
-  { value: "Maize", label: "Maize (Corn)", emoji: "🌽", note: "Active baseline" },
-  { value: "Tomato", label: "Tomato", emoji: "🍅", note: "Active baseline" },
-  { value: "Chilli", label: "Chilli", emoji: "🌶️", note: "Field dataset target" },
+  { value: "Maize", label: "Maize (Corn)", emoji: "🌽", note: "Scan Ready", ready: true },
+  { value: "Tomato", label: "Tomato", emoji: "🍅", note: "Scan Ready", ready: true },
+  { value: "Paddy", label: "Paddy (Rice)", emoji: "🌾", note: "Guide Only", ready: false },
+  { value: "Chilli", label: "Chilli", emoji: "🌶️", note: "Guide Only", ready: false },
 ];
 
 interface CropPickerProps {
@@ -33,7 +34,7 @@ export function CropPicker({ selected, onSelect, allowAuto = true }: CropPickerP
         >
           <span className="text-2xl leading-none">🔍</span>
           <span className="mt-1.5 text-xs font-extrabold leading-tight">Auto Detect</span>
-          <span className="mt-0.5 text-[10px] font-semibold text-soil-700">Trained weights</span>
+          <span className="mt-0.5 text-[10px] font-semibold text-crop-700">Maize / Tomato</span>
         </button>
       )}
       {SUPPORTED_CROPS.map((crop) => {
@@ -52,7 +53,15 @@ export function CropPicker({ selected, onSelect, allowAuto = true }: CropPickerP
             <span className="text-2xl leading-none">{crop.emoji}</span>
             <span className="mt-1.5 text-xs font-extrabold leading-tight">{crop.label}</span>
             {crop.note && (
-              <span className="mt-0.5 text-[10px] font-semibold text-soil-700">{crop.note}</span>
+              <span
+                className={`mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  crop.ready
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-harvest-100 text-harvest-600"
+                }`}
+              >
+                {crop.note}
+              </span>
             )}
           </button>
         );

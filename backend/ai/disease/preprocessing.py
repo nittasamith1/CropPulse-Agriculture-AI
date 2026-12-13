@@ -1,14 +1,13 @@
 """
-CropPulse – PyTorch Disease Preprocessing & Low-Quality Restoration Pipeline
-Prepares raw image bytes / PIL Images for inference, automatically restores
-low-resolution, dim/shadowed, or softly compressed mobile field photos (via
-Lanczos upscaling, CLAHE luminance normalization, and mild unsharp masking),
-and verifies sharpness, lighting, and foliage presence to safeguard against
-unrecoverable blur or out-of-distribution non-leaf uploads.
+CropPulse – PyTorch Disease Preprocessing, Low-Quality Restoration & TTA Pipeline
+Automatically restores low-resolution, dim/shadowed, color-cast, or softly focused
+mobile field photos (Lanczos upscaling, gray-world color balance, LAB CLAHE lighting
+normalization, and bilateral edge sharpening) and builds multi-crop TTA views for
+more reliable field inference while gating unrecoverable smear or non-leaf uploads.
 """
 
 import io
-from typing import Tuple, Dict, Any, Optional
+from typing import Tuple, Dict, Any, Optional, List
 import cv2
 import numpy as np
 from PIL import Image
@@ -20,8 +19,8 @@ IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
 
 # Quality thresholds (assessed both raw and post-restoration)
-BLUR_LAPLACIAN_THRESHOLD = 35.0
-RECOVERABLE_BLUR_MIN = 12.0
+BLUR_LAPLACIAN_THRESHOLD = 22.0
+RECOVERABLE_BLUR_MIN = 8.0
 MIN_FOLIAGE_RATIO = 0.05
 MIN_TARGET_SIDE = 224
 
@@ -65,15 +64,28 @@ def _measure_image_stats(pil_image: Image.Image) -> Dict[str, float]:
     }
 
 
+def _apply_mild_gray_world_wb(arr: np.ndarray) -> np.ndarray:
+    """Apply gentle 50%-blended gray-world white balance for dim/shaded mobile color casts."""
+    f = arr.astype(np.float32)
+    means = np.mean(f, axis=(0, 1))
+    gray_mean = float(np.mean(means))
+    if np.min(means) < 1.0:
+        return arr
+    scales = np.clip(gray_mean / means, 0.80, 1.25)
+    balanced = np.clip(f * scales, 0, 255)
+    blended = np.clip(0.5 * f + 0.5 * balanced, 0, 255).astype(np.uint8)
+    return blended
+
+
 def enhance_low_quality_image(pil_image: Image.Image) -> Tuple[Image.Image, Dict[str, Any]]:
     """
     Restore recoverable low-quality mobile photos (low resolution, dim/shadowed lighting,
-    low contrast, or mild focus softness) while leaving crisp high-quality photos untouched.
+    low contrast, color casts, or mild focus softness) while leaving crisp photos untouched.
     """
     rgb_pil = pil_image.convert("RGB")
     orig_w, orig_h = rgb_pil.size
     raw_stats = _measure_image_stats(rgb_pil)
-    steps = []
+    steps: List[str] = []
 
     working = rgb_pil
     # 1. Upscale low-resolution crops/thumbnails smoothly before tensor resize
@@ -87,25 +99,26 @@ def enhance_low_quality_image(pil_image: Image.Image) -> Tuple[Image.Image, Dict
     arr = np.array(working)
     is_uniform = raw_stats["contrast_std"] < 1.5
 
-    # 2. Illumination & contrast restoration for dim, overcast, or shadowed field shots
+    # 2. Illumination, white balance & contrast restoration for dim or shadowed field shots
     # Skip color-space boost if bright non-foliage upload to avoid LAB gamut-clipping hue shifts
     has_foliage_or_dark = raw_stats["foliage_ratio"] >= MIN_FOLIAGE_RATIO or raw_stats["brightness"] < 30.0
     if not is_uniform and has_foliage_or_dark and (
-        (15.0 <= raw_stats["brightness"] < 85.0) or raw_stats["contrast_std"] < 34.0
+        (15.0 <= raw_stats["brightness"] < 92.0) or raw_stats["contrast_std"] < 36.0
     ):
+        arr = _apply_mild_gray_world_wb(arr)
         lab = cv2.cvtColor(arr, cv2.COLOR_RGB2LAB)
         l_chan, a_chan, b_chan = cv2.split(lab)
-        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+        clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(8, 8))
         l_eq = clahe.apply(l_chan)
         arr = cv2.cvtColor(cv2.merge((l_eq, a_chan, b_chan)), cv2.COLOR_LAB2RGB)
         steps.append("clahe_lighting")
 
     # 3. Gentle edge-preserving unsharp mask for softly focused/compressed mobile shots
-    # Skip unsharp restoration on completely smeared frames (< RECOVERABLE_BLUR_MIN)
-    if not is_uniform and RECOVERABLE_BLUR_MIN <= raw_stats["laplacian_var"] < 75.0:
-        arr = cv2.bilateralFilter(arr, d=5, sigmaColor=28, sigmaSpace=28)
-        blurred = cv2.GaussianBlur(arr, (0, 0), sigmaX=1.2)
-        arr = cv2.addWeighted(arr, 1.55, blurred, -0.55, 0)
+    # Skip unsharp restoration on severely smeared frames (< RECOVERABLE_BLUR_MIN)
+    if not is_uniform and has_foliage_or_dark and RECOVERABLE_BLUR_MIN <= raw_stats["laplacian_var"] < 85.0:
+        arr = cv2.bilateralFilter(arr, d=5, sigmaColor=26, sigmaSpace=26)
+        blurred = cv2.GaussianBlur(arr, (0, 0), sigmaX=1.1)
+        arr = cv2.addWeighted(arr, 1.65, blurred, -0.65, 0)
         steps.append("edge_sharpen")
 
     enhanced_pil = Image.fromarray(arr)
@@ -150,20 +163,18 @@ def assess_image_quality(
 
     warnings = []
     if is_blurry:
-        warnings.append("Image appears too blurry to inspect leaf lesions clearly. Please take a closer, steadier photo.")
+        warnings.append("Photo looks blurry. Hold the camera steady and take a closer daylight picture of one leaf.")
     if is_too_dark:
-        warnings.append("Image is too dark even after brightness boost. Please capture the leaf in daylight.")
+        warnings.append("Photo is too dark. Take the picture outdoors in natural daylight.")
     elif is_overexposed:
-        warnings.append("Image is overexposed. Avoid harsh direct glare on the leaf surface.")
+        warnings.append("Photo is too bright from glare. Shade the leaf slightly and retake.")
     if is_likely_non_leaf:
-        warnings.append("Very little leaf/foliage coloration detected. Please upload a clear crop leaf photo.")
+        warnings.append("No clear green or spotted leaf found. Please take a close-up photo of one crop leaf.")
 
     quality_warning: Optional[str] = " ".join(warnings) if warnings else None
     enhancement_note: Optional[str] = None
     if enhancement_meta["enhancement_applied"] and quality_warning is None:
-        enhancement_note = (
-            "Low-resolution or dim photo was automatically enhanced for clearer scanning."
-        )
+        enhancement_note = "Photo clarity was automatically boosted before scanning."
 
     return {
         "width": enhancement_meta["original_width"],
@@ -181,6 +192,31 @@ def assess_image_quality(
         "quality_passed": quality_warning is None,
         "quality_warning": quality_warning,
     }
+
+
+def build_tta_tensors(pil_image: Image.Image) -> List[torch.Tensor]:
+    """
+    Build 4 complementary Test-Time Augmentation (TTA) tensors for stronger field accuracy:
+      1. Full resized leaf view
+      2. Horizontal mirror view
+      3. 82% center crop (reduces background hand/soil clutter)
+      4. Slightly higher-contrast center crop for faint spots
+    """
+    rgb = pil_image.convert("RGB")
+    w, h = rgb.size
+    crop_w, crop_h = max(32, int(round(w * 0.82))), max(32, int(round(h * 0.82)))
+    left = max(0, (w - crop_w) // 2)
+    top = max(0, (h - crop_h) // 2)
+    center = rgb.crop((left, top, left + crop_w, top + crop_h))
+    flipped = rgb.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    boosted_center = T.functional.adjust_contrast(center, 1.15)
+
+    return [
+        inference_transform(rgb),
+        inference_transform(flipped),
+        inference_transform(center),
+        inference_transform(boosted_center),
+    ]
 
 
 def preprocess_image_with_quality(

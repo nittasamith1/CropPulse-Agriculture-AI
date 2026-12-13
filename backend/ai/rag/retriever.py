@@ -7,8 +7,8 @@ minimum similarity threshold, and flags whether verified evidence is available.
 from typing import Any, Dict, List, Optional
 
 from backend.config import settings
-from backend.ai.rag.embeddings import embedding_service
-from backend.ai.rag.vector_store import select_active_vector_store
+from backend.ai.rag.embeddings import EmbeddingModelNotAvailableError, embedding_service
+from backend.ai.rag.vector_store import LocalKnowledgeVectorStore, select_active_vector_store
 
 
 class RAGRetriever:
@@ -44,13 +44,28 @@ class RAGRetriever:
         threshold = min_similarity if min_similarity is not None else settings.RAG_SIMILARITY_THRESHOLD
 
         store = self._get_store()
-        query_vec = self.embedder.embed_query(query.strip())
-        matches = store.search(
-            query_embedding=query_vec,
-            top_k=k,
-            min_similarity=threshold,
-            crop_filter=crop,
-        )
+        backend_name = getattr(store, "backend_name", "unknown")
+        try:
+            query_vec = self.embedder.embed_query(query.strip())
+            matches = store.search(
+                query_embedding=query_vec,
+                top_k=k,
+                min_similarity=threshold,
+                crop_filter=crop,
+            )
+        except EmbeddingModelNotAvailableError:
+            lexical_store = (
+                store
+                if isinstance(store, LocalKnowledgeVectorStore)
+                else LocalKnowledgeVectorStore()
+            )
+            backend_name = "local_tfidf_fallback"
+            matches = lexical_store.search_lexical(
+                query=query.strip(),
+                top_k=k,
+                min_similarity=0.08,
+                crop_filter=crop,
+            )
 
         # Unique citation summaries ordered by highest match relevance
         seen_titles = set()
@@ -71,7 +86,7 @@ class RAGRetriever:
         return {
             "query": query.strip(),
             "evidence_available": len(matches) > 0,
-            "storage_backend": getattr(store, "backend_name", "unknown"),
+            "storage_backend": backend_name,
             "min_similarity_threshold": threshold,
             "chunks": matches,
             "citations": citations,

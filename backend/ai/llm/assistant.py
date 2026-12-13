@@ -239,24 +239,37 @@ class FarmerAssistantService:
         return "\n\n".join(lines)
 
     def _call_gemini(self, prompt: str) -> str:
-        """Invoke google-genai SDK using configured Gemini model."""
+        """Invoke google-genai SDK using configured Gemini model with timeout & fallback."""
         from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=settings.GEMINI_API_KEY)
-        response = client.models.generate_content(
-            model=settings.GEMINI_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_INSTRUCTION,
-                temperature=0.2,
-                max_output_tokens=700,
-            ),
+        client = genai.Client(
+            api_key=settings.GEMINI_API_KEY,
+            http_options=types.HttpOptions(timeout=15000),
         )
-        text = getattr(response, "text", None)
-        if not text or not text.strip():
-            raise RuntimeError("Gemini returned an empty response.")
-        return text.strip()
+        candidate_models = [settings.GEMINI_MODEL]
+        if settings.GEMINI_MODEL != "gemini-2.5-flash-lite":
+            candidate_models.append("gemini-2.5-flash-lite")
+
+        last_exc: Optional[Exception] = None
+        for model_id in candidate_models:
+            try:
+                response = client.models.generate_content(
+                    model=model_id,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_INSTRUCTION,
+                        temperature=0.2,
+                        max_output_tokens=700,
+                    ),
+                )
+                text = getattr(response, "text", None)
+                if text and text.strip():
+                    return text.strip()
+                last_exc = RuntimeError(f"Gemini model '{model_id}' returned an empty response.")
+            except Exception as exc:
+                last_exc = exc
+        raise last_exc or RuntimeError("Gemini generation failed.")
 
     def ask(
         self,

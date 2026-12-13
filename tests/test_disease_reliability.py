@@ -145,7 +145,7 @@ def test_non_foliage_image_gated_uncertain():
 
     assert res["prediction_status"] == "UNCERTAIN"
     assert res["is_healthy"] is False
-    assert "foliage" in res["uncertainty_reason"].lower()
+    assert "leaf" in res["uncertainty_reason"].lower()
 
 
 def test_unsupported_crop_hint_gated_uncertain():
@@ -160,14 +160,33 @@ def test_unsupported_crop_hint_gated_uncertain():
     assert res_outside["is_supported_crop"] is False
     assert res_outside["prediction_status"] == "UNCERTAIN"
     assert res_outside["crop_warning"] is not None
-    assert "outside the 4 priority crops" in res_outside["crop_warning"]
+    assert "outside croppulse's 4 priority crops" in res_outside["crop_warning"].lower()
 
-    # Inside the 20-crop catalog, but missing from the 38-class baseline checkpoint
+    # Inside the priority catalog, but not yet trained in the baseline checkpoint
     res_untrained = predictor.predict(_pil_to_bytes(leaf), crop_hint="Paddy", generate_explanation=False)
     assert res_untrained["is_supported_crop"] is False
     assert res_untrained["prediction_status"] == "UNCERTAIN"
     assert res_untrained["crop_warning"] is not None
-    assert "retrain" in res_untrained["crop_warning"].lower()
+    assert "farm helper" in res_untrained["crop_warning"].lower()
+    # Must never show raw mismatched class like "Apple – Black rot" on untrained Paddy
+    assert "apple" not in res_untrained["disease_name"].lower()
+    assert "paddy" in res_untrained["disease_name"].lower()
+
+
+def test_crop_scoped_normalization_eliminates_potato_interference_on_tomato():
+    leaf = _make_textured_leaf()
+    logits = torch.full((1, len(DISEASE_CLASSES)), -10.0)
+    # Raw logits split between Potato___Early_blight (~55%) and Tomato___Early_blight (~45%)
+    logits[0, DISEASE_CLASSES.index("Potato___Early_blight")] = 5.2
+    logits[0, DISEASE_CLASSES.index("Tomato___Early_blight")] = 5.0
+    logits[0, DISEASE_CLASSES.index("Tomato___healthy")] = 1.0
+
+    predictor = DiseasePredictor(manager=_mock_manager_with_logits(logits))
+    res = predictor.predict(_pil_to_bytes(leaf), crop_hint="Tomato", generate_explanation=False)
+
+    assert res["prediction_status"] == "DISEASE_DETECTED"
+    assert res["disease_class_key"] == "Tomato___Early_blight"
+    assert res["confidence"] > 0.90
 
 
 def test_low_quality_dim_and_lowres_leaf_auto_enhanced():
@@ -312,7 +331,7 @@ def test_crop_mismatch_gated_uncertain():
     assert res["is_supported_crop"] is True
     assert res["crop_mismatch"] is True
     assert res["prediction_status"] == "UNCERTAIN"
-    assert "does not match" in res["crop_warning"]
+    assert "looks different" in res["crop_warning"].lower()
 
 
 def test_top2_margin_ambiguity_gate(monkeypatch):
@@ -332,7 +351,7 @@ def test_top2_margin_ambiguity_gate(monkeypatch):
     assert res["confidence"] >= 0.45
     assert res["confidence_margin"] < 0.15
     assert res["prediction_status"] == "UNCERTAIN"
-    assert "too close" in res["uncertainty_reason"].lower()
+    assert "similar" in res["uncertainty_reason"].lower()
 
 
 def test_gradcam_validation_summary_and_hook_cleanup():

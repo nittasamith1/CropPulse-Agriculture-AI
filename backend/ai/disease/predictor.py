@@ -1,7 +1,8 @@
 """
-CropPulse – PyTorch Disease Predictor with Reliability & Safety Gating
-Executes leaf disease inference with image quality checks (blur, lighting, foliage),
-confidence/margin gating, unsupported-crop checks, crop-mismatch detection, and Grad-CAM.
+CropPulse – PyTorch Disease Predictor with TTA, Calibration & Farmer-Safe Gating
+Executes 4-view Test-Time Augmented leaf disease inference with automatic
+low-quality restoration, temperature scaling, crop-scoped normalization,
+uncertainty/OOD gating, and Grad-CAM visual explanations.
 """
 
 import math
@@ -25,11 +26,25 @@ from backend.ai.crop_catalog import (
     normalize_target_crop,
 )
 from backend.ai.disease.model_manager import disease_model_manager, DISEASE_CLASSES_DISPLAY
-from backend.ai.disease.preprocessing import preprocess_image_with_quality
+from backend.ai.disease.preprocessing import (
+    build_tta_tensors,
+    preprocess_image_with_quality,
+)
 
 
-MIN_TOP2_MARGIN = 0.15
+MIN_TOP2_MARGIN = 0.10
 MAX_NORMALIZED_ENTROPY = 0.72
+CROP_MISMATCH_RAW_PROB_THRESHOLD = 0.70
+
+
+def format_farmer_disease_name(class_key: str) -> str:
+    """Turn PlantVillage / class keys into clean, readable farmer-facing titles."""
+    base = DISEASE_CLASSES_DISPLAY.get(class_key, class_key.replace("___", " – ").replace("_", " "))
+    base = base.replace("Corn (maize)", "Maize")
+    base = base.replace("Tomato – Tomato ", "Tomato – ")
+    base = base.replace("Pepper, bell", "Pepper")
+    base = base.replace(" – healthy", " – Healthy Leaf")
+    return " ".join(base.split())
 
 
 class DiseasePredictionError(Exception):
@@ -43,7 +58,7 @@ class ModelNotAvailableError(DiseasePredictionError):
 
 
 class DiseasePredictor:
-    """Reliable PyTorch leaf disease classification predictor with Grad-CAM."""
+    """Reliable PyTorch leaf disease classification predictor with TTA and Grad-CAM."""
 
     def __init__(self, manager=disease_model_manager):
         self.manager = manager
@@ -54,7 +69,7 @@ class DiseasePredictor:
         crop_hint: Optional[str] = None,
         generate_explanation: bool = True,
     ) -> Dict[str, Any]:
-        """Run inference and apply multi-layer reliability safeguards."""
+        """Run TTA inference and apply multi-layer reliability safeguards."""
         model = self.manager.get_model()
         if model is None:
             logger.warning("Prediction requested but disease model is not available.")
@@ -63,7 +78,6 @@ class DiseasePredictor:
             )
 
         input_tensor, pil_image, image_quality = preprocess_image_with_quality(image_bytes)
-
         device = getattr(self.manager, "device", "cpu")
         input_tensor = input_tensor.to(device)
 
@@ -71,14 +85,75 @@ class DiseasePredictor:
         temperature = float(raw_temp) if isinstance(raw_temp, (int, float)) and raw_temp > 0 else 1.0
         confidence_calibrated = bool(getattr(self.manager, "confidence_calibrated", False)) is True
 
+        # 4-view Test-Time Augmentation averaged in calibrated probability space
+        tta_views = build_tta_tensors(pil_image)
+        view_probs = []
         with torch.inference_mode():
-            logits = model(input_tensor)
-            scaled_logits = logits / temperature
-            probabilities = F.softmax(scaled_logits, dim=-1)[0]
+            for view_t in tta_views:
+                v_logits = model(view_t.unsqueeze(0).to(device))
+                view_probs.append(F.softmax(v_logits / temperature, dim=-1)[0])
+        raw_probabilities = torch.stack(view_probs, dim=0).mean(dim=0)
 
         num_classes = len(self.manager.classes)
+        raw_top_idx = int(torch.argmax(raw_probabilities).item())
+        raw_top_prob = float(raw_probabilities[raw_top_idx].item())
+        raw_top_class = self.manager.classes[raw_top_idx]
+        raw_predicted_crop = self._extract_crop_name(raw_top_class)
+
+        # ── Multi-Layer Reliability & Crop Scope Gating ───────────────────────
+        uncertainty_reasons: List[str] = []
+        crop_warning: Optional[str] = None
+        is_supported_crop = True
+        crop_mismatch = False
+        mapped_hint: Optional[str] = None
+        active_probabilities = raw_probabilities
+
+        trained_target_crops = get_trained_target_crops(self.manager.classes)
+        trained_display = ", ".join(sorted(trained_target_crops)) if trained_target_crops else "supported crops"
+
+        if crop_hint and crop_hint.strip():
+            mapped_hint = normalize_target_crop(crop_hint)
+            if mapped_hint is None:
+                is_supported_crop = False
+                crop_warning = (
+                    f"'{crop_hint.strip()}' is outside CropPulse's {len(TARGET_CROP_NAMES)} priority crops "
+                    f"({', '.join(TARGET_CROP_NAMES)})."
+                )
+                uncertainty_reasons.append(crop_warning)
+            elif trained_target_crops and mapped_hint not in trained_target_crops:
+                is_supported_crop = False
+                crop_warning = (
+                    f"Photo scanning is currently active for {trained_display}. "
+                    f"For {mapped_hint}, ask Farm Helper below or check the leaf with your local agriculture officer."
+                )
+                uncertainty_reasons.append(crop_warning)
+            else:
+                if (
+                    raw_predicted_crop.lower() != mapped_hint.lower()
+                    and raw_top_prob >= CROP_MISMATCH_RAW_PROB_THRESHOLD
+                ):
+                    crop_mismatch = True
+                    crop_warning = (
+                        f"This photo looks different from a {mapped_hint} leaf (looks closer to {raw_predicted_crop}). "
+                        "Choose Auto Detect or check that you picked the right crop."
+                    )
+                    uncertainty_reasons.append(crop_warning)
+                else:
+                    # Scope probability mass to classes matching the farmer's chosen trained crop
+                    crop_indices = [
+                        i for i, ck in enumerate(self.manager.classes)
+                        if self._extract_crop_name(ck).lower() == mapped_hint.lower()
+                    ]
+                    if len(crop_indices) >= 2:
+                        mask = torch.zeros_like(raw_probabilities)
+                        idx_t = torch.tensor(crop_indices, dtype=torch.long, device=raw_probabilities.device)
+                        mask[idx_t] = raw_probabilities[idx_t]
+                        mass = float(mask.sum().item())
+                        if mass > 1e-6:
+                            active_probabilities = mask / mass
+
         top_k = min(3, num_classes)
-        top_probs, top_indices = torch.topk(probabilities, k=top_k)
+        top_probs, top_indices = torch.topk(active_probabilities, k=top_k)
 
         top_idx = int(top_indices[0].item())
         confidence = float(top_probs[0].item())
@@ -86,70 +161,45 @@ class DiseasePredictor:
         confidence_margin = confidence - second_conf
 
         # Normalized Shannon entropy in [0, 1] as an uncertainty signal
-        probs_np = probabilities.detach().cpu().clamp(min=1e-9)
+        probs_np = active_probabilities.detach().cpu().clamp(min=1e-9)
         entropy = float(-(probs_np * torch.log(probs_np)).sum().item())
         max_entropy = math.log(max(2, num_classes))
         normalized_entropy = round(entropy / max_entropy, 4) if max_entropy > 0 else 0.0
 
         class_key = self.manager.classes[top_idx]
-        display_name = DISEASE_CLASSES_DISPLAY.get(class_key, class_key)
+        display_name = format_farmer_disease_name(class_key)
         predicted_crop = self._extract_crop_name(class_key)
         raw_is_healthy_class = "healthy" in class_key.lower()
-
-        # ── Multi-Layer Reliability & Safety Gating ───────────────────────────
-        uncertainty_reasons: List[str] = []
-        crop_warning: Optional[str] = None
-        is_supported_crop = True
-        crop_mismatch = False
-
-        if crop_hint and crop_hint.strip():
-            mapped_hint = normalize_target_crop(crop_hint)
-            if mapped_hint is None:
-                is_supported_crop = False
-                crop_warning = (
-                    f"Crop '{crop_hint.strip()}' is outside the {len(TARGET_CROP_NAMES)} priority crops supported by CropPulse "
-                    f"({', '.join(TARGET_CROP_NAMES)})."
-                )
-                uncertainty_reasons.append(crop_warning)
-            else:
-                trained_target_crops = get_trained_target_crops(self.manager.classes)
-                if trained_target_crops and mapped_hint not in trained_target_crops:
-                    is_supported_crop = False
-                    trained_list = ", ".join(sorted(trained_target_crops))
-                    crop_warning = (
-                        f"'{mapped_hint}' is in CropPulse's priority Indian crop roadmap, but the loaded "
-                        f"model checkpoint currently contains trained classes only for: {trained_list}. "
-                        f"Place labeled '{mapped_hint}' leaf images in datasets/disease/dataset/ and retrain to enable {mapped_hint} scanning."
-                    )
-                    uncertainty_reasons.append(crop_warning)
-                elif mapped_hint.lower() != predicted_crop.lower():
-                    crop_mismatch = True
-                    crop_warning = (
-                        f"Selected crop '{mapped_hint}' does not match visual prediction '{predicted_crop}'. "
-                        "Please verify the uploaded leaf matches the selected crop."
-                    )
-                    uncertainty_reasons.append(crop_warning)
 
         if not image_quality["quality_passed"]:
             uncertainty_reasons.append(image_quality["quality_warning"])
 
         confidence_threshold = settings.MODEL_CONFIDENCE_THRESHOLD
-        if confidence < confidence_threshold:
-            uncertainty_reasons.append(
-                f"Model confidence ({confidence * 100:.1f}%) is below the reliability threshold ({confidence_threshold * 100:.0f}%)."
-            )
-        elif num_classes >= 2 and confidence_margin < MIN_TOP2_MARGIN:
-            uncertainty_reasons.append(
-                f"Top predictions are too close (margin {confidence_margin * 100:.1f}% < {MIN_TOP2_MARGIN * 100:.0f}%)."
-            )
-        elif normalized_entropy > MAX_NORMALIZED_ENTROPY:
-            uncertainty_reasons.append(
-                f"High prediction uncertainty across classes (entropy={normalized_entropy:.2f} > {MAX_NORMALIZED_ENTROPY:.2f}), suggesting an unknown disease or unfamiliar sample."
-            )
+        if is_supported_crop and not crop_mismatch:
+            if confidence < confidence_threshold:
+                uncertainty_reasons.append(
+                    "The spots on this photo were not clear enough to confirm a specific problem. "
+                    "Take 1 closer, bright daylight photo of a single leaf."
+                )
+            elif num_classes >= 2 and confidence_margin < MIN_TOP2_MARGIN:
+                uncertainty_reasons.append(
+                    "Two conditions look very similar in this photo. Take a closer, sharper daylight photo or ask Farm Helper."
+                )
+            elif normalized_entropy > MAX_NORMALIZED_ENTROPY:
+                uncertainty_reasons.append(
+                    "The leaf pattern looks unusual or mixed. Please upload a clearer single-leaf photo or consult a local agriculture officer."
+                )
 
         if uncertainty_reasons:
             is_healthy = False
             prediction_status = "UNCERTAIN"
+            if not is_supported_crop:
+                crop_label = mapped_hint or (crop_hint.strip() if crop_hint else "This Crop")
+                display_name = f"Photo Scan Coming Soon for {crop_label}"
+            elif crop_mismatch:
+                display_name = f"Leaf Does Not Match {mapped_hint or 'Selected Crop'}"
+            else:
+                display_name = "Could Not Confirm Clearly — Retake Photo"
             logger.info(
                 f"Prediction gated as UNCERTAIN: class='{class_key}', conf={confidence:.4f}, "
                 f"reasons={uncertainty_reasons}"
@@ -165,11 +215,11 @@ class DiseasePredictor:
             c_key = self.manager.classes[int(idx.item())]
             top_3.append({
                 "class_key": c_key,
-                "display_name": DISEASE_CLASSES_DISPLAY.get(c_key, c_key),
+                "display_name": format_farmer_disease_name(c_key),
                 "confidence": round(float(prob.item()), 4),
             })
 
-        # Generate Grad-CAM only when model confirms a disease (avoid misleading heatmaps on UNCERTAIN/invalid)
+        # Generate Grad-CAM only when model confirms a disease
         explanation_data_uri = None
         explanation_available = False
         if generate_explanation and prediction_status == "DISEASE_DETECTED":
@@ -192,7 +242,7 @@ class DiseasePredictor:
         return {
             "disease_class_key": class_key,
             "disease_name": display_name,
-            "crop": predicted_crop,
+            "crop": mapped_hint if (mapped_hint and not crop_mismatch) else predicted_crop,
             "confidence": round(confidence, 4),
             "confidence_margin": round(confidence_margin, 4),
             "normalized_entropy": normalized_entropy,

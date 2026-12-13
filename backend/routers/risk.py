@@ -35,6 +35,10 @@ async def fetch_location_weather(
         max_length=120,
         description="City, district, or village name (falls back to user's saved profile location)",
     ),
+    auto: bool = Query(
+        default=False,
+        description="Fallback to client IP geolocation if neither coordinates nor place name are supplied",
+    ),
     current_user: dict = Depends(get_current_user),
 ):
     """Fetch live temperature, humidity, rainfall, and month automatically for a location."""
@@ -50,12 +54,19 @@ async def fetch_location_weather(
         if isinstance(p, str) and p.strip()
     )
 
+    forwarded = request.headers.get("x-forwarded-for", "")
+    client_ip = forwarded.split(",")[0].strip() if forwarded else (
+        request.headers.get("x-real-ip") or (request.client.host if request.client else None)
+    )
+
     try:
         return await get_live_weather(
             lat=lat,
             lon=lon,
             location=location,
             default_location=profile_loc or None,
+            auto_detect=auto,
+            client_ip=client_ip,
         )
     except WeatherLookupError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)

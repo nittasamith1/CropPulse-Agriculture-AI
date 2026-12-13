@@ -286,3 +286,24 @@ def test_assistant_rice_brown_spots_asks_clarifying_questions_and_retrieves_icar
     assert "when did you first notice" in ans_lower
     assert "spreading" in ans_lower
     assert "growth stage" in ans_lower
+
+
+def test_rag_tfidf_fallback_under_low_memory_render_mode(monkeypatch):
+    from backend.ai.rag.embeddings import EmbeddingModelNotAvailableError
+
+    class _UnavailableEmbedder:
+        def embed_query(self, query):
+            raise EmbeddingModelNotAvailableError("Render low-memory skip")
+
+    fallback_retriever = RAGRetriever(
+        embedder=_UnavailableEmbedder(),
+        vector_store=LocalKnowledgeVectorStore(),
+    )
+    svc = FarmerAssistantService(retriever=fallback_retriever)
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    res = svc.ask(query="What safe steps control powdery mildew?")
+    assert res["evidence_available"] is True
+    assert res["storage_backend"] == "local_tfidf_fallback"
+    assert len(res["citations"]) >= 1
+    assert "mildew" in res["answer"].lower()

@@ -13,6 +13,8 @@ from loguru import logger
 OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 OPEN_METEO_GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 BIGDATACLOUD_REVERSE_URL = "https://api.bigdatacloud.net/data/reverse-geocode-client"
+IPWHOIS_URL = "https://ipwho.is/"
+IPAPI_URL = "https://ipapi.co/"
 
 WMO_WEATHER_LABELS: Dict[int, str] = {
     0: "Clear Sky",
@@ -95,6 +97,60 @@ async def _reverse_geocode_best_effort(
         return label or None
     except Exception:
         return None
+
+
+def _is_public_ip(ip: Optional[str]) -> bool:
+    if not ip:
+        return False
+    val = ip.strip()
+    if not val or val in {"127.0.0.1", "::1", "localhost", "testclient"}:
+        return False
+    if val.startswith(("10.", "192.168.", "172.16.", "172.17.", "172.18.", "172.19.", "172.2", "172.3")):
+        return False
+    return True
+
+
+async def _geolocate_by_ip(
+    client: httpx.AsyncClient,
+    client_ip: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Resolve approximate city and coordinates from client public IP when GPS/profile are absent."""
+    ip_suffix = client_ip.strip() if _is_public_ip(client_ip) else ""
+
+    try:
+        resp = await client.get(f"{IPWHOIS_URL}{ip_suffix}", timeout=4.0)
+        if resp.status_code == 200:
+            data = resp.json() or {}
+            if data.get("success", True) and data.get("latitude") is not None and data.get("longitude") is not None:
+                label = _build_place_label(
+                    [data.get("city"), data.get("region"), data.get("country")]
+                )
+                return {
+                    "latitude": float(data["latitude"]),
+                    "longitude": float(data["longitude"]),
+                    "location_name": label or "Detected Region",
+                }
+    except Exception:
+        pass
+
+    try:
+        fallback_url = f"{IPAPI_URL}{ip_suffix}/json/" if ip_suffix else f"{IPAPI_URL}json/"
+        resp = await client.get(fallback_url, timeout=4.0)
+        if resp.status_code == 200:
+            data = resp.json() or {}
+            if data.get("latitude") is not None and data.get("longitude") is not None:
+                label = _build_place_label(
+                    [data.get("city"), data.get("region"), data.get("country_name")]
+                )
+                return {
+                    "latitude": float(data["latitude"]),
+                    "longitude": float(data["longitude"]),
+                    "location_name": label or "Detected Region",
+                }
+    except Exception:
+        pass
+
+    return None
 
 
 async def _geocode_location(client: httpx.AsyncClient, query: str) -> Dict[str, Any]:
@@ -208,10 +264,13 @@ async def get_live_weather(
     lon: Optional[float] = None,
     location: Optional[str] = None,
     default_location: Optional[str] = None,
+    auto_detect: bool = False,
+    client_ip: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Resolve live weather either from explicit GPS coordinates (lat, lon) or
-    from a place name (location or user profile default_location).
+    Resolve live weather either from explicit GPS coordinates (lat, lon),
+    from a place name (location or user profile default_location), or via
+    automatic client IP geolocation when auto_detect=True.
     """
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
@@ -229,6 +288,15 @@ async def get_live_weather(
                 return forecast
 
             target_query = (location or "").strip() or (default_location or "").strip()
+            if not target_query and auto_detect:
+                ip_geo = await _geolocate_by_ip(client, client_ip)
+                if ip_geo is not None:
+                    forecast = await _fetch_open_meteo_forecast(
+                        client, ip_geo["latitude"], ip_geo["longitude"]
+                    )
+                    forecast["location_name"] = ip_geo["location_name"]
+                    return forecast
+
             if not target_query:
                 raise WeatherLookupError(
                     400,

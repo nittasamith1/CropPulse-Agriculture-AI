@@ -3,6 +3,7 @@ CropPulse – Sentence Transformers Embedding Service
 Generates 384-dimensional L2-normalized semantic embeddings using all-MiniLM-L6-v2.
 """
 
+import os
 import threading
 from typing import List, Optional
 import numpy as np
@@ -49,6 +50,17 @@ class EmbeddingService:
         with self._lock:
             if self.is_loaded and self.model is not None:
                 return True
+
+            if (
+                os.environ.get("RENDER", "").lower() == "true"
+                and os.environ.get("FORCE_TRANSFORMER_EMBEDDINGS", "").lower() != "true"
+            ):
+                logger.info(
+                    "ℹ️ Render low-memory runtime detected; deferring to lightweight TF-IDF RAG retrieval."
+                )
+                self.model = None
+                self.is_loaded = False
+                return False
 
             try:
                 from sentence_transformers import SentenceTransformer

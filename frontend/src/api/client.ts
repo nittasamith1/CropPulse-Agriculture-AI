@@ -152,7 +152,7 @@ export const apiClient = {
     return apiFetch<DiseasePrediction>(`/api/v1/disease/${predictionId}`);
   },
 
-  getLiveWeather(params?: { lat?: number; lon?: number; location?: string }) {
+  getLiveWeather(params?: { lat?: number; lon?: number; location?: string; auto?: boolean }) {
     const search = new URLSearchParams();
     if (params?.lat !== undefined && params?.lon !== undefined) {
       search.set("lat", String(params.lat));
@@ -160,6 +160,9 @@ export const apiClient = {
     }
     if (params?.location && params.location.trim()) {
       search.set("location", params.location.trim());
+    }
+    if (params?.auto) {
+      search.set("auto", "true");
     }
     const qs = search.toString();
     return apiFetch<LiveWeatherReading>(`/api/v1/risk/weather${qs ? `?${qs}` : ""}`);
