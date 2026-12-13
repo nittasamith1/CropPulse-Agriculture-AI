@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     JSON,
     LargeBinary,
@@ -84,6 +85,9 @@ class StoredFileORM(Base):
 
 class DiseasePredictionORM(Base):
     __tablename__ = "disease_predictions"
+    __table_args__ = (
+        Index("ix_disease_user_created", "user_id", "created_at"),
+    )
 
     prediction_id = Column(String(64), primary_key=True)
     user_id = Column(String(64), ForeignKey("users.uid", ondelete="CASCADE"), nullable=False, index=True)
@@ -121,6 +125,9 @@ class DiseasePredictionORM(Base):
 
 class RiskAssessmentORM(Base):
     __tablename__ = "risk_assessments"
+    __table_args__ = (
+        Index("ix_risk_user_created", "user_id", "created_at"),
+    )
 
     assessment_id = Column(String(64), primary_key=True)
     user_id = Column(String(64), ForeignKey("users.uid", ondelete="SET NULL"), nullable=True, index=True)
@@ -145,6 +152,9 @@ class RiskAssessmentORM(Base):
 
 class ChatSessionORM(Base):
     __tablename__ = "chat_sessions"
+    __table_args__ = (
+        Index("ix_chat_user_updated", "user_id", "updated_at"),
+    )
 
     session_id = Column(String(64), primary_key=True)
     user_id = Column(String(64), ForeignKey("users.uid", ondelete="CASCADE"), nullable=False, index=True)

@@ -128,6 +128,10 @@ class DatabaseManager:
             if engine.dialect.name == "postgresql":
                 from backend.ai.rag.vector_store import VectorBase
                 VectorBase.metadata.create_all(bind=engine)
+                with engine.begin() as conn:
+                    conn.execute(text("CREATE INDEX IF NOT EXISTS ix_disease_user_created ON disease_predictions (user_id, created_at)"))
+                    conn.execute(text("CREATE INDEX IF NOT EXISTS ix_risk_user_created ON risk_assessments (user_id, created_at)"))
+                    conn.execute(text("CREATE INDEX IF NOT EXISTS ix_chat_user_updated ON chat_sessions (user_id, updated_at)"))
             logger.success(f"✅ Database schema ready ({self.engine_label})")
             return True
         except Exception as e:

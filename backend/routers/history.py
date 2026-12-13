@@ -1,17 +1,21 @@
 """
 CropPulse – History & Diagnosis Reports Router (PostgreSQL)
-GET /api/v1/history             – Paginated disease prediction history
-GET /api/v1/history/risk        – Paginated ML disease risk history
-GET /api/v1/history/dashboard   – Aggregated metrics for farmer dashboard
-GET /api/v1/history/report/{id} – Plain-language downloadable diagnosis report
+GET    /api/v1/history                     – Paginated disease prediction history
+GET    /api/v1/history/risk                – Paginated ML disease risk history
+GET    /api/v1/history/dashboard           – Aggregated metrics for farmer dashboard
+GET    /api/v1/history/report/{id}         – Plain-language downloadable diagnosis report
+DELETE /api/v1/history                     – Clear saved history & clean up orphaned files/tokens
+DELETE /api/v1/history/disease/{id}        – Delete a single leaf scan and its stored photo
+DELETE /api/v1/history/risk/{id}           – Delete a single weather risk check
 """
 
 import asyncio
-from typing import Optional
+from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from backend.dependencies import get_current_user
 from backend.repositories.prediction_repository import prediction_repository
+from backend.services.file_service import file_service
 
 router = APIRouter()
 
@@ -125,3 +129,64 @@ async def get_diagnosis_report(
         "image_url": doc.get("image_url"),
         "model_architecture": doc.get("model_architecture"),
     }
+
+
+@router.delete("")
+@router.delete("/")
+async def clear_history(
+    scope: Literal["all", "disease", "risk", "chat"] = Query(
+        default="all",
+        description="Which history to clear: all, disease, risk, or chat",
+    ),
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    Clear the authenticated user's saved history, purge orphaned stored leaf
+    images and expired auth tokens, and refresh PostgreSQL planner statistics.
+    """
+    uid = current_user["uid"]
+    summary = await prediction_repository.clear_user_history(user_id=uid, scope=scope)
+    disk_cleaned = 0
+    for fid in summary.pop("file_ids_to_clean_disk", []):
+        try:
+            if await file_service.delete_file(fid):
+                disk_cleaned += 1
+        except Exception:
+            pass
+    summary["disk_files_cleaned_count"] = disk_cleaned
+    return {"success": True, **summary}
+
+
+@router.delete("/disease/{prediction_id}")
+async def delete_disease_history_item(
+    prediction_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """Delete one saved leaf scan record and clean up its stored photo."""
+    deleted, file_id = await prediction_repository.delete_disease_prediction(
+        prediction_id=prediction_id,
+        user_id=current_user["uid"],
+    )
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Leaf check record not found.")
+    if file_id:
+        try:
+            await file_service.delete_file(file_id)
+        except Exception:
+            pass
+    return {"success": True, "deleted_prediction_id": prediction_id}
+
+
+@router.delete("/risk/{assessment_id}")
+async def delete_risk_history_item(
+    assessment_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    """Delete one saved weather risk check."""
+    deleted = await prediction_repository.delete_risk_assessment(
+        assessment_id=assessment_id,
+        user_id=current_user["uid"],
+    )
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Weather risk check record not found.")
+    return {"success": True, "deleted_assessment_id": assessment_id}

@@ -156,3 +156,147 @@ def test_end_to_end_sql_auth_risk_disease_history_and_chat(monkeypatch):
         sess_detail = client.get(f"/api/v1/assistant/sessions/{sess_id}", headers=headers)
         assert sess_detail.status_code == 200
         assert len(sess_detail.json()["messages"]) == 2
+
+
+def test_clear_history_and_db_cleanup_isolation(tmp_path, monkeypatch):
+    """
+    Verify single-item deletion, scoped clear-history cleanup, orphan StoredFileORM +
+    expired token purge, total_predictions reset, and strict per-user isolation.
+    """
+    import os
+    from datetime import datetime, timedelta, timezone
+    from backend.db.models import RefreshTokenORM, StoredFileORM, UserORM
+    from backend.services.storage_service import local_storage_service
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    storage_dir = str(tmp_path / "storage_cleanup")
+    os.makedirs(storage_dir, exist_ok=True)
+    monkeypatch.setattr(local_storage_service, "base_dir", storage_dir)
+
+    with TestClient(app) as client:
+        def _create_user_and_data(tag: str):
+            email = f"cleanup_{tag}_{uuid.uuid4().hex[:8]}@croppulse.ai"
+            pw = "SecurePass123!"
+            reg = client.post(
+                "/api/v1/auth/register",
+                json={"name": f"Farmer {tag}", "email": email, "password": pw, "role": "farmer"},
+            )
+            assert reg.status_code == 201, reg.text
+            login = client.post("/api/v1/auth/login", json={"email": email, "password": pw})
+            assert login.status_code == 200, login.text
+            headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+            me = client.get("/api/v1/auth/me", headers=headers)
+            assert me.status_code == 200, me.text
+            user_id = me.json()["uid"]
+
+            risk_res = client.post(
+                "/api/v1/risk/predict",
+                json={"temperature": 28.0, "humidity": 84.0, "rainfall": 6.0, "month": 7, "crop_type": "Grapevine"},
+                headers=headers,
+            )
+            assert risk_res.status_code == 200, risk_res.text
+
+            img = Image.new("RGB", (224, 224), color=(45, 130, 50))
+            buf = io.BytesIO()
+            img.save(buf, format="JPEG")
+            buf.seek(0)
+            det_res = client.post(
+                "/api/v1/disease/detect",
+                files={"file": ("leaf.jpg", buf, "image/jpeg")},
+                data={"crop_type": "Tomato"},
+                headers=headers,
+            )
+            assert det_res.status_code == 201, det_res.text
+
+            chat_res = client.post(
+                "/api/v1/assistant/chat",
+                json={"query": "How do I protect tomato leaves?", "diagnosis_id": det_res.json()["prediction_id"]},
+                headers=headers,
+            )
+            assert chat_res.status_code == 200, chat_res.text
+
+            return user_id, headers, det_res.json(), risk_res.json(), chat_res.json()["session_id"]
+
+        user_a_id, headers_a, det_a, risk_a, _ = _create_user_and_data("a")
+        _, headers_b, _, _, sess_b = _create_user_and_data("b")
+
+        # Insert an expired refresh token and an orphaned StoredFileORM blob
+        expired_tok = f"expired_tok_{uuid.uuid4().hex[:16]}"
+        orphan_file_id = f"orphan_{uuid.uuid4().hex[:12]}"
+        with db_manager.session_scope() as db:
+            db.add(
+                RefreshTokenORM(
+                    token=expired_tok,
+                    user_id=user_a_id,
+                    expires_at=datetime.now(timezone.utc) - timedelta(days=2),
+                )
+            )
+            db.add(
+                StoredFileORM(
+                    file_id=orphan_file_id,
+                    filename="orphan.jpg",
+                    content_type="image/jpeg",
+                    size_bytes=12,
+                    content=b"orphan-bytes",
+                )
+            )
+
+        # 1. Single risk item delete + 404 on retry
+        del_risk = client.delete(f"/api/v1/history/risk/{risk_a['assessment_id']}", headers=headers_a)
+        assert del_risk.status_code == 200, del_risk.text
+        del_risk_again = client.delete(f"/api/v1/history/risk/{risk_a['assessment_id']}", headers=headers_a)
+        assert del_risk_again.status_code == 404
+
+        # 2. Single disease item delete -> stored image returns 404
+        del_det = client.delete(f"/api/v1/history/disease/{det_a['prediction_id']}", headers=headers_a)
+        assert del_det.status_code == 200, del_det.text
+        assert client.get(det_a["image_url"]).status_code == 404
+
+        # 3. Re-add one risk + one disease for user A, then clear all history
+        re_risk = client.post(
+            "/api/v1/risk/predict",
+            json={"temperature": 27.0, "humidity": 78.0, "rainfall": 2.0, "month": 8, "crop_type": "Grapevine"},
+            headers=headers_a,
+        )
+        assert re_risk.status_code == 200, re_risk.text
+        img2 = Image.new("RGB", (224, 224), color=(50, 140, 60))
+        buf2 = io.BytesIO()
+        img2.save(buf2, format="JPEG")
+        buf2.seek(0)
+        det_a2 = client.post(
+            "/api/v1/disease/detect",
+            files={"file": ("leaf2.jpg", buf2, "image/jpeg")},
+            data={"crop_type": "Tomato"},
+            headers=headers_a,
+        )
+        assert det_a2.status_code == 201
+
+        clear_res = client.delete("/api/v1/history?scope=all", headers=headers_a)
+        assert clear_res.status_code == 200, clear_res.text
+        payload = clear_res.json()
+        assert payload["success"] is True
+        assert payload["deleted_disease_count"] >= 1
+        assert payload["deleted_risk_count"] >= 1
+        assert payload["deleted_chat_sessions_count"] >= 1
+        assert payload["purged_expired_tokens_count"] >= 1
+        assert payload["deleted_files_count"] >= 1
+
+        # User A history is empty & total_predictions reset to 0
+        assert client.get("/api/v1/history", headers=headers_a).json()["total"] == 0
+        assert client.get("/api/v1/history/risk", headers=headers_a).json()["total"] == 0
+        assert client.get("/api/v1/assistant/sessions", headers=headers_a).json()["sessions"] == []
+
+        with db_manager.session() as db:
+            user_a_row = db.get(UserORM, user_a_id)
+            assert user_a_row.total_predictions == 0
+            assert db.get(RefreshTokenORM, expired_tok) is None
+            assert db.get(StoredFileORM, orphan_file_id) is None
+
+        # User B's data remains untouched
+        assert client.get("/api/v1/history", headers=headers_b).json()["total"] == 1
+        assert client.get("/api/v1/history/risk", headers=headers_b).json()["total"] == 1
+        b_sessions = client.get("/api/v1/assistant/sessions", headers=headers_b).json()["sessions"]
+        assert any(s["session_id"] == sess_b for s in b_sessions)
+
+        # Clean up user B history as well so test DB stays tidy
+        assert client.delete("/api/v1/history?scope=all", headers=headers_b).status_code == 200

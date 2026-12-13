@@ -9,10 +9,28 @@ from collections import Counter
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, text, update
 
-from backend.db.models import DiseasePredictionORM, RiskAssessmentORM, UserORM
+from backend.db.models import (
+    ChatMessageORM,
+    ChatSessionORM,
+    DiseasePredictionORM,
+    RefreshTokenORM,
+    ResetTokenORM,
+    RiskAssessmentORM,
+    StoredFileORM,
+    UserORM,
+)
 from backend.db.session import db_manager, run_db
+
+
+def _extract_file_id(image_url: Optional[str]) -> Optional[str]:
+    if not image_url:
+        return None
+    marker = "/api/v1/files/"
+    if marker in image_url:
+        return image_url.split(marker, 1)[1].split("?", 1)[0].strip() or None
+    return None
 
 
 def _pred_to_dict(row: Optional[DiseasePredictionORM]) -> Optional[Dict[str, Any]]:
@@ -302,6 +320,184 @@ def _list_risk_sync(
         return [_risk_to_dict(r) for r in rows], total
 
 
+def _delete_disease_sync(prediction_id: str, user_id: str) -> Tuple[bool, Optional[str]]:
+    with db_manager.session_scope() as sess:
+        row = sess.get(DiseasePredictionORM, prediction_id)
+        if row is None or row.user_id != user_id:
+            return False, None
+        file_id = _extract_file_id(row.image_url)
+        sess.execute(
+            update(ChatSessionORM)
+            .where(ChatSessionORM.linked_prediction_id == prediction_id)
+            .values(linked_prediction_id=None)
+        )
+        sess.delete(row)
+        sess.flush()
+
+        remaining = int(
+            sess.execute(
+                select(func.count())
+                .select_from(DiseasePredictionORM)
+                .where(DiseasePredictionORM.user_id == user_id)
+            ).scalar()
+            or 0
+        )
+        user = sess.get(UserORM, user_id)
+        if user is not None:
+            user.total_predictions = remaining
+
+        if file_id:
+            other_refs = int(
+                sess.execute(
+                    select(func.count())
+                    .select_from(DiseasePredictionORM)
+                    .where(DiseasePredictionORM.image_url.contains(file_id))
+                ).scalar()
+                or 0
+            )
+            if other_refs == 0:
+                sess.execute(delete(StoredFileORM).where(StoredFileORM.file_id == file_id))
+            else:
+                file_id = None
+
+        return True, file_id
+
+
+def _delete_risk_sync(assessment_id: str, user_id: str) -> bool:
+    with db_manager.session_scope() as sess:
+        row = sess.get(RiskAssessmentORM, assessment_id)
+        if row is None or row.user_id != user_id:
+            return False
+        sess.delete(row)
+        return True
+
+
+def _clear_history_sync(user_id: str, scope: str = "all") -> Dict[str, Any]:
+    now = datetime.now(timezone.utc)
+    deleted_disease = 0
+    deleted_risk = 0
+    deleted_chats = 0
+    deleted_db_files = 0
+    file_ids_to_clean: List[str] = []
+
+    with db_manager.session_scope() as sess:
+        if scope in ("disease", "all"):
+            urls = (
+                sess.execute(
+                    select(DiseasePredictionORM.image_url).where(
+                        DiseasePredictionORM.user_id == user_id
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for url in urls:
+                fid = _extract_file_id(url)
+                if fid:
+                    file_ids_to_clean.append(fid)
+
+            sess.execute(
+                update(ChatSessionORM)
+                .where(ChatSessionORM.user_id == user_id)
+                .values(linked_prediction_id=None)
+            )
+            res_d = sess.execute(
+                delete(DiseasePredictionORM).where(DiseasePredictionORM.user_id == user_id)
+            )
+            deleted_disease = int(res_d.rowcount or 0)
+
+            user = sess.get(UserORM, user_id)
+            if user is not None:
+                user.total_predictions = 0
+
+            if file_ids_to_clean:
+                referenced = set(
+                    _extract_file_id(u)
+                    for u in sess.execute(select(DiseasePredictionORM.image_url)).scalars().all()
+                )
+                to_drop = [fid for fid in set(file_ids_to_clean) if fid not in referenced]
+                file_ids_to_clean = to_drop
+                if to_drop:
+                    res_f = sess.execute(
+                        delete(StoredFileORM).where(StoredFileORM.file_id.in_(to_drop))
+                    )
+                    deleted_db_files += int(res_f.rowcount or 0)
+
+        if scope in ("risk", "all"):
+            res_r = sess.execute(
+                delete(RiskAssessmentORM).where(RiskAssessmentORM.user_id == user_id)
+            )
+            deleted_risk = int(res_r.rowcount or 0)
+
+        if scope in ("chat", "all"):
+            session_ids = (
+                sess.execute(
+                    select(ChatSessionORM.session_id).where(ChatSessionORM.user_id == user_id)
+                )
+                .scalars()
+                .all()
+            )
+            if session_ids:
+                sess.execute(
+                    delete(ChatMessageORM).where(ChatMessageORM.session_id.in_(session_ids))
+                )
+                res_c = sess.execute(
+                    delete(ChatSessionORM).where(ChatSessionORM.user_id == user_id)
+                )
+                deleted_chats = int(res_c.rowcount or 0)
+
+        # Database hygiene: purge expired auth tokens + any orphaned binary file blobs
+        purged_refresh = sess.execute(
+            delete(RefreshTokenORM).where(RefreshTokenORM.expires_at < now)
+        ).rowcount or 0
+        purged_reset = sess.execute(
+            delete(ResetTokenORM).where(ResetTokenORM.expires_at < now)
+        ).rowcount or 0
+
+        all_referenced_fids = {
+            fid
+            for fid in (
+                _extract_file_id(u)
+                for u in sess.execute(select(DiseasePredictionORM.image_url)).scalars().all()
+            )
+            if fid
+        }
+        stored_fids = sess.execute(select(StoredFileORM.file_id)).scalars().all()
+        orphan_fids = [fid for fid in stored_fids if fid not in all_referenced_fids]
+        purged_orphans = 0
+        if orphan_fids:
+            purged_orphans = int(
+                sess.execute(
+                    delete(StoredFileORM).where(StoredFileORM.file_id.in_(orphan_fids))
+                ).rowcount
+                or 0
+            )
+            file_ids_to_clean.extend(orphan_fids)
+
+    # Refresh PostgreSQL query planner statistics after bulk cleanup
+    analyzed = False
+    if "PostgreSQL" in db_manager.engine_label:
+        try:
+            with db_manager.session_scope() as sess:
+                sess.execute(text("ANALYZE disease_predictions"))
+                sess.execute(text("ANALYZE risk_assessments"))
+                sess.execute(text("ANALYZE stored_files"))
+                analyzed = True
+        except Exception:
+            pass
+
+    return {
+        "scope": scope,
+        "deleted_disease_count": deleted_disease,
+        "deleted_risk_count": deleted_risk,
+        "deleted_chat_sessions_count": deleted_chats,
+        "deleted_files_count": deleted_db_files + purged_orphans,
+        "purged_expired_tokens_count": int(purged_refresh) + int(purged_reset),
+        "database_analyzed": analyzed,
+        "file_ids_to_clean_disk": sorted(set(file_ids_to_clean)),
+    }
+
+
 class PredictionRepository:
     """Non-blocking SQLAlchemy repository for disease & environmental risk records."""
 
@@ -350,6 +546,19 @@ class PredictionRepository:
         self, user_id: Optional[str] = None, page: int = 1, page_size: int = 20
     ) -> Tuple[List[Dict[str, Any]], int]:
         return await run_db(_list_risk_sync, user_id, page, page_size)
+
+    async def delete_disease_prediction(
+        self, prediction_id: str, user_id: str
+    ) -> Tuple[bool, Optional[str]]:
+        return await run_db(_delete_disease_sync, prediction_id, user_id)
+
+    async def delete_risk_assessment(self, assessment_id: str, user_id: str) -> bool:
+        return await run_db(_delete_risk_sync, assessment_id, user_id)
+
+    async def clear_user_history(
+        self, user_id: str, scope: str = "all"
+    ) -> Dict[str, Any]:
+        return await run_db(_clear_history_sync, user_id, scope)
 
 
 prediction_repository = PredictionRepository()

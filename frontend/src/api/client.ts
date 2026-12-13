@@ -223,4 +223,30 @@ export const apiClient = {
   getDiagnosisReport(predictionId: string) {
     return apiFetch<DiagnosisReport>(`/api/v1/history/report/${predictionId}`);
   },
+
+  clearHistory(scope: "all" | "disease" | "risk" | "chat" = "all") {
+    return apiFetch<{
+      success: boolean;
+      scope: string;
+      deleted_disease_count: number;
+      deleted_risk_count: number;
+      deleted_chat_sessions_count: number;
+      deleted_files_count: number;
+      purged_expired_tokens_count: number;
+    }>(`/api/v1/history?scope=${scope}`, { method: "DELETE" });
+  },
+
+  deleteDiseaseHistoryItem(predictionId: string) {
+    return apiFetch<{ success: boolean; deleted_prediction_id: string }>(
+      `/api/v1/history/disease/${predictionId}`,
+      { method: "DELETE" }
+    );
+  },
+
+  deleteRiskHistoryItem(assessmentId: string) {
+    return apiFetch<{ success: boolean; deleted_assessment_id: string }>(
+      `/api/v1/history/risk/${assessmentId}`,
+      { method: "DELETE" }
+    );
+  },
 };
