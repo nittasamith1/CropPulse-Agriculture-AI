@@ -56,6 +56,10 @@ ai_models/saved_models/*.pkl
 ai_models/saved_models/*.pt
 ai_models/saved_models/*.pth
 ai_models/saved_models/*.keras
+# Keep lightweight deployed production artifacts tracked for CI/CD and Render builds
+!ai_models/disease_model/disease_model.pth
+!ai_models/saved_models/risk_model.pkl
+!ai_models/saved_models/intent_classifier.pkl
 datasets/raw/
 datasets/*/raw/
 datasets/*.zip
