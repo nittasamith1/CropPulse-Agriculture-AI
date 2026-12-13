@@ -1,224 +1,116 @@
-# 🌿 CropPulse — AI-Powered Crop Intelligence Platform
+# 🌿 CropPulse — AI-Powered Crop Health & Farmer Intelligence Platform
 
-> **Production-ready** enterprise AI application for crop disease detection, soil moisture prediction, weather intelligence, multi-factor risk assessment, and precision irrigation recommendations.
-
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi)](https://fastapi.tiangolo.com)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch)](https://pytorch.org)
-[![MongoDB](https://img.shields.io/badge/MongoDB_Atlas-7.0-47A248?logo=mongodb)](https://www.mongodb.com/atlas)
-[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python)](https://www.python.org)
+> End-to-end agricultural AI platform combining **Deep Learning**, **Machine Learning**, **NLP**, and **RAG + Gemini LLM** with **FastAPI**, **Neon Lakebase Postgres (`pgvector`)**, and a **React + TypeScript + Tailwind CSS** farmer-friendly interface.
 
 ---
 
-## ✨ Features
+## 🎯 Four Core AI Pillars
 
-| Feature | Description |
-|---|---|
-| 🦠 **Disease Detection** | EfficientNet-B0 (PyTorch) + Grad-CAM for leaf disease diagnosis (38 classes) |
-| 💧 **Soil Prediction** | XGBoost/Random Forest regressor predicts moisture % from env inputs |
-| 🌦️ **Weather Intelligence** | Open-Meteo integration — real-time conditions + 7-day forecast with caching |
-| ⚠️ **Risk Assessment** | Multi-factor crop risk engine (disease + weather + soil + season) |
-| 🚿 **Precision Irrigation** | AI-powered water scheduling with drip/sprinkler/flood recommendations |
-| 🗺️ **GIS Monitoring** | Leaflet.js interactive map with severity markers |
-| 📊 **Analytics Dashboard** | Chart.js visualisations of farm health trends |
-| 📄 **PDF Reports** | Auto-generated disease/soil/combined farm reports |
-| 🔔 **Notifications** | Real-time alerts for high-severity detections |
-| 👤 **Admin Dashboard** | User management, system stats, activity logs |
-| 🔐 **JWT Auth** | Secure login, refresh tokens, password reset via email |
-| 📦 **GridFS Storage** | Leaf images and PDFs stored in MongoDB GridFS |
+| Pillar | Model / Stack | Verified Output & Guardrails |
+| :--- | :--- | :--- |
+| **1. Deep Learning — Leaf Disease Detection** | PyTorch (`MobileNetV2` active weights + `EfficientNet-B0`, `MobileNetV3-Large`, `ResNet50` training/eval) + **Grad-CAM** | 38 PlantVillage classes, `< 64px`/blur/lighting/non-foliage checks, 14-crop mismatch check, `< 0.65` confidence & `< 0.15` top-2 margin gating (`UNCERTAIN`), Grad-CAM overlays only on confirmed detections |
+| **2. Machine Learning — Environmental Risk** | Calibrated **Random Forest** (`scikit-learn`) + `XGBoost` / `LogisticRegression` benchmarked | Predicts `Low` / `Medium` / `High` disease risk from `temperature`, `humidity`, `rainfall`, and `month` with plain-language contributing factors |
+| **3. NLP — Farmer Query Understanding** | **NLTK** tokenization + **TF-IDF (1–2 n-grams)** + **Logistic Regression** | Classifies English questions across 5 intents (`disease_identification`, `treatment_information`, `disease_prevention`, `irrigation_information`, `general_agricultural_information`) in ~3 ms |
+| **4. LLM + RAG — AI Farmer Assistant** | **Sentence Transformers** (`all-MiniLM-L6-v2`, 384 dims) + **PostgreSQL `pgvector`** (HNSW) + **Gemini (`google-genai`, `gemini-3.5-flash-lite`)** | Retrieves verified extension chunks (`similarity >= 0.35`), separates verified sources from general precautions, and falls back transparently to grounded excerpts if `GEMINI_API_KEY` is unset |
 
 ---
 
-## 🏗️ Architecture
+## 📊 Verified Evaluation & Benchmark Results
 
-```
+*(Only directly observed benchmarks from repository artifacts are listed below.)*
+
+- **ML Disease Risk (`ai_models/saved_models/risk_benchmark.json`):**
+  - Dataset: `datasets/risk/agridatavalue_vine_disease_risk.csv` (**1,511** AgriDataValue Grapevine IoT records; temporal split: Train 2020–2022 `n=1032`, Test 2023–2024 `n=479`).
+  - Selected **Random Forest**: Accuracy **0.8434**, Macro F1 **0.7622**, ROC-AUC **0.8903**, Brier Score **0.1054** (vs. Logistic Regression Accuracy `0.8058`, ROC-AUC `0.9083`).
+- **NLP Intent Classifier (`ai_models/saved_models/intent_metrics.json`):**
+  - Dataset: `datasets/nlp/farmer_queries.csv` (**500** unique balanced English queries, 100 per class; stratified 80/20 split: 400 train / 100 test).
+  - Metrics: 5-fold CV Macro F1 **0.8723**, Test Accuracy **0.8300**, Macro F1 **0.8278**, Mean CPU latency **2.9966 ms**.
+- **Deep Learning Inference Profile (`ai_models/saved_models/disease_architecture_profile.json`, CPU):**
+  - `MobileNetV2` (active `.pth`): 2,272,550 params · 8.90 MB · **83.45 ms** avg CPU
+  - `MobileNetV3-Large`: 3,483,478 params · 13.48 MB · **82.99 ms** avg CPU
+  - `EfficientNet-B0`: 4,683,938 params · 18.16 MB · **184.09 ms** avg CPU
+  - `ResNet50`: 24,577,638 params · 94.06 MB · **277.81 ms** avg CPU
+- **RAG Knowledge Index (`knowledge_base/`):** **5** university agricultural extension documents → **27** chunks embedded via `all-MiniLM-L6-v2` into Neon `pgvector`.
+
+### ⚠️ Documented Scope & Limitations
+1. **ML Risk Scope:** Trained exclusively on Grapevine IoT field observations (`temperature`, `humidity`, `rainfall`, `month`); `soil_ph` and `crop_growth_stage` are not in the source dataset. Non-Grapevine crops display an explicit scope disclaimer.
+2. **DL Classification Dataset:** Full multi-class PlantVillage accuracy benchmarking requires populating `datasets/disease/dataset/` and running `ai_models/disease_model/train.py --compare-all` and `evaluate.py`.
+3. **NLP Language Scope:** Trained and evaluated on English farmer queries only.
+4. **Medical/Chemical Safety:** CropPulse never fabricates pesticide dosages or confirmed diagnoses from text alone; always verify treatments with certified local extension services.
+
+---
+
+## 🏗️ Project Structure
+
+```text
 CropPulse/
-├── backend/                    # FastAPI Python Backend
-│   ├── main.py                 # App entry point, middleware, routers
-│   ├── config.py               # Pydantic settings (env vars)
-│   ├── database.py             # Motor (async MongoDB) + GridFS
-│   ├── dependencies.py         # JWT guards (get_current_user, require_admin)
-│   ├── routers/
-│   │   ├── auth.py             # Register, login, refresh, reset, farms
-│   │   ├── disease.py          # Leaf image upload + AI prediction
-│   │   ├── soil.py             # Soil moisture prediction
-│   │   ├── map_router.py       # GIS markers and farm boundaries
-│   │   ├── history.py          # Prediction history + pagination
-│   │   ├── notifications.py    # User notifications
-│   │   ├── reports.py          # PDF report generation
-│   │   ├── admin.py            # Admin-only management
-│   │   └── files.py            # GridFS file streaming
-│   ├── services/
-│   │   ├── auth_service.py     # JWT issue/verify, bcrypt hash
-│   │   ├── mongodb_service.py  # Generic async CRUD
-│   │   ├── gridfs_service.py   # GridFS upload/download
-│   │   ├── email_service.py    # SMTP / token links
-│   │   ├── notification_service.py
-│   │   └── report_service.py
-│   ├── ai/
-│   │   ├── disease/            # PyTorch EfficientNet-B0 pipeline
-│   │   │   ├── model_manager.py   # Thread-safe singleton loader
-│   │   │   ├── predictor.py       # Inference + Grad-CAM
-│   │   │   └── preprocessing.py   # Image transforms
-│   │   ├── soil/               # XGBoost / sklearn soil pipeline
-│   │   │   ├── model_manager.py   # Thread-safe singleton loader
-│   │   │   └── predictor.py       # Physics-informed fallback
-│   │   └── intelligence/
-│   │       └── recommendation_engine.py  # Agronomic knowledge base
-│   ├── models/                 # Pydantic schemas
-│   └── utils/                  # helpers, validators
-├── frontend/                   # Vanilla JS / Bootstrap 5 SPA
-│   ├── index.html
-│   ├── pages/                  # login, register, dashboard, upload, map…
-│   └── assets/
-│       ├── css/
-│       └── js/
-│           ├── auth.js         # JWT session management (auto-refresh)
-│           └── api.js          # Axios-like fetch wrapper with 401 retry
-├── ai_models/                  # Model weights (gitignored)
-│   ├── disease_model/          # Place trained disease_model.pth here
-│   └── soil_model/             # Place trained soil_model.pkl here
-├── datasets/                   # Training data (gitignored)
-├── tests/                      # pytest test suite
-├── docs/                       # Project documentation
-├── docker-compose.yml          # Local dev with mongo container
-├── Dockerfile.backend          # Multi-stage production build
-├── render.yaml                 # One-click Render deploy
-└── vercel.json                 # Vercel frontend deploy + API proxy
+├── .github/workflows/         # CI/CD (Pytest + Vite build + Docker builds)
+├── alembic/                   # Alembic SQL + pgvector migrations (uses DATABASE_URL_UNPOOLED)
+├── ai_models/
+│   ├── disease_model/         # PyTorch architectures, training, evaluation, error_analysis
+│   ├── risk_model/            # Risk EDA, preprocessing, RF/XGB/LR training & benchmark
+│   ├── nlp_intent/            # NLTK/regex preprocessing, TF-IDF + LR training & evaluation
+│   └── saved_models/          # Trained .pkl artifacts, JSON metrics, local cosine index
+├── backend/
+│   ├── ai/                    # Disease (+Grad-CAM), Risk, NLP, RAG (pgvector), Gemini Assistant
+│   ├── db/                    # SQLAlchemy 2.0 Neon pooled/direct engine & ORM models
+│   ├── models/                # Pydantic v2 request/response schemas
+│   ├── repositories/          # PostgreSQL CRUD repositories (users, predictions, chat)
+│   ├── routers/               # FastAPI v1 routes: auth, disease, risk, nlp, assistant, history, files
+│   └── services/              # Auth JWT, managed local file storage, disease/risk business logic
+├── datasets/                  # Curated risk CSV, NLP queries CSV, disease label index
+├── docs/                      # Architecture, API, Deployment, Environment, Install guides & plans/
+├── frontend/                  # Vite + React + TypeScript + Tailwind CSS farmer-friendly UI
+├── infra/docker/              # Dockerfiles (backend + multi-stage frontend) & Nginx config
+├── knowledge_base/            # Extension markdown docs + manifest.json for RAG ingestion
+├── scripts/                   # Local dev launcher scripts (run_dev.ps1, run_dev.bat)
+├── tests/                     # Pytest suite (unit, model safety, RAG, PostgreSQL end-to-end)
+├── CONTRIBUTING.md
+├── LICENSE
+├── SECURITY.md
+├── pyproject.toml             # PEP 621 metadata, pytest & ruff configuration
+├── docker-compose.yml         # Local pgvector/pg16 + FastAPI backend + Nginx React SPA
+├── render.yaml                # Render deployment spec
+└── vercel.json                # Vercel SPA deployment spec
 ```
 
 ---
 
-## 🚀 Quick Start (Local)
+## 🚀 Quick Start
 
-### Prerequisites
-- Python 3.11+
-- MongoDB Atlas account (free tier works)
-
-### 1. Clone & Install
-```bash
-git clone https://github.com/youruser/croppulse.git
-cd croppulse
+### 1. Backend Setup (Python 3.12 / 3.13 + Neon Postgres)
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-```
 
-### 2. Configure Environment
-```bash
 cp .env.example .env
-# Edit .env and set:
-#   MONGODB_URI=mongodb+srv://<user>:<pass>@cluster.mongodb.net/
-#   SECRET_KEY=<any 32+ char random string>
+# Set DATABASE_URL, DATABASE_URL_UNPOOLED (Neon Postgres), SECRET_KEY, and optional GEMINI_API_KEY
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m backend.ai.rag.ingest
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload --reload-dir backend --port 8000
 ```
 
-### 3. Run Backend
+### 2. Frontend Setup (React + TypeScript + Tailwind)
 ```bash
-uvicorn backend.main:app --reload --port 8000
+cd frontend
+npm install
+npm run dev
+# Opens at http://localhost:5173 (proxies /api to http://127.0.0.1:8000)
 ```
 
-### 4. Open Frontend
-Open `frontend/index.html` in your browser, or serve it with:
+Or run both on Windows using `.\scripts\run_dev.ps1` / `scripts\run_dev.bat`.
+
+### 3. Docker Compose (PostgreSQL `pgvector:pg16` + Backend + Frontend)
 ```bash
-python -m http.server 8080 --directory frontend
+docker compose up --build
 ```
+- Frontend SPA: `http://localhost:3000`
+- FastAPI Docs: `http://localhost:8000/api/docs`
+- Health Check: `http://localhost:8000/api/health`
 
-Then visit `http://localhost:8080`
-
-### 5. Training AI Models Locally
-
-If you wish to retrain the models with your own data:
-
-```bash
-# Train Soil model
-python3 -m ai_models.soil_model.train_soil_model
-
-# Train Disease model (PyTorch EfficientNet-B0)
-python3 -m ai_models.disease_model.train
+### 4. Automated Verification
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/ -v
+npm --prefix frontend run build
 ```
-
----
-
-## 🌐 Production Deployment
-
-### Backend → Render
-1. Push code to GitHub
-2. Create new **Web Service** on [render.com](https://render.com)
-3. Connect your repo — Render auto-detects `render.yaml`
-4. Set `MONGODB_URI` and `SECRET_KEY` in the Render dashboard
-
-### Frontend → Vercel
-1. Import the repo on [vercel.com](https://vercel.com)
-2. Set **Root Directory** to `frontend/`
-3. Update `vercel.json` → preconfigured with `https://croppulse-agriculture-ai.onrender.com`
-4. Live site: `https://crop-pulse-agriculture-ai.vercel.app`
-
-### Docker (Self-hosted)
-```bash
-docker compose up -d
-```
-
----
-
-## 🔑 API Reference
-
-Interactive docs available at: `http://localhost:8000/api/docs`
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/api/v1/auth/register` | Create account |
-| `POST` | `/api/v1/auth/login` | Get JWT tokens |
-| `POST` | `/api/v1/auth/refresh` | Refresh access token |
-| `GET` | `/api/v1/auth/me` | Get profile |
-| `POST` | `/api/v1/auth/change-password` | Change password |
-| `POST` | `/api/v1/disease/detect` | Upload leaf + detect disease |
-| `POST` | `/api/v1/soil/predict` | Predict soil moisture |
-| `GET` | `/api/v1/history` | Prediction history |
-| `GET` | `/api/v1/map/markers` | GIS map markers |
-| `GET` | `/api/v1/notifications` | User notifications |
-| `POST` | `/api/v1/reports/generate` | Generate PDF report |
-| `GET` | `/api/health` | Health check |
-
----
-
-## 🤖 AI Models
-
-| Model | Architecture | Classes | Status |
-|---|---|---|---|
-| Disease Detection | **PyTorch** | EfficientNet-B0 + Grad-CAM | 38 crop diseases | Stub mode until `disease_model.pth` placed in `ai_models/disease_model/` |
-| Soil Moisture | **XGBoost / scikit-learn** | Gradient Boosted Regressor | Regression | Physics-informed stub until `soil_model.pkl` placed in `ai_models/soil_model/` |
-
-> ⚠️ **When model weights are absent**, the platform clearly indicates **"AI MODEL UNAVAILABLE"** and never fabricates predictions.
-
-Place trained model files at:
-```
-ai_models/disease_model/disease_model.pth
-ai_models/soil_model/soil_model.pkl
-```
-
----
-
-## ⚙️ Environment Variables
-
-| Variable | Required | Description |
-|---|---|---|
-| `MONGODB_URI` | ✅ | MongoDB Atlas connection string |
-| `MONGODB_DB_NAME` | ✅ | Database name (default: `croppulse`) |
-| `SECRET_KEY` | ✅ | JWT signing secret (32+ chars) |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | — | Default: `60` |
-| `REFRESH_TOKEN_EXPIRE_DAYS` | — | Default: `30` |
-| `EMAIL_ENABLED` | — | `true` to enable SMTP |
-| `SMTP_HOST` | — | SMTP server hostname |
-| `SMTP_PORT` | — | SMTP port (default: `587`) |
-| `SMTP_USER` | — | SMTP username / email |
-| `SMTP_PASSWORD` | — | SMTP password |
-| `ALLOWED_ORIGINS` | — | Comma-separated CORS origins |
-| `LOG_LEVEL` | — | `DEBUG`/`INFO`/`WARNING` |
-
----
-
-## 🔒 Security
-
-- Passwords hashed with **bcrypt** (12 rounds)
-- JWT **access tokens** (60 min) + **refresh tokens** (30 days)
-- Rate limiting via **slowapi** on all mutation endpoints
-- CORS restricted to configured origins in production
-- `.env` excluded from git
-- Self-contained PyTorch EfficientNet-B0 + MongoDB Atlas architecture

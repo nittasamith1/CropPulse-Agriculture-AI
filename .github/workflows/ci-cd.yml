@@ -7,57 +7,71 @@ on:
     branches: [ main, master ]
 
 jobs:
-  lint-and-test:
+  backend-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
           cache: "pip"
 
-      - name: Install Dependencies
+      - name: Install Backend Dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest httpx
 
-      - name: Lint Code (Syntax Check)
-        run: |
-          python -m py_compile backend/*.py backend/*/*.py
+      - name: Syntax Check
+        run: python -m py_compile backend/*.py backend/*/*.py
 
-      - name: Run Tests
+      - name: Run Pytest Suite
         env:
           APP_ENV: testing
-          MONGODB_DB_NAME: croppulse_test
-        run: |
-          pytest tests/ -v
+        run: pytest tests/ -v
 
-  build-docker:
-    needs: lint-and-test
+  frontend-build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install & Build React App
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+
+  build-docker:
+    needs: [ backend-test, frontend-build ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v2
+        uses: docker/setup-buildx-action@v3
 
       - name: Build Backend Image
-        uses: docker/build-push-action@v4
+        uses: docker/build-push-action@v5
         with:
           context: .
-          file: Dockerfile.backend
+          file: infra/docker/Dockerfile.backend
           push: false
-          tags: CropPulse-backend:latest
+          tags: croppulse-backend:latest
 
       - name: Build Frontend Image
-        uses: docker/build-push-action@v4
+        uses: docker/build-push-action@v5
         with:
           context: .
-          file: Dockerfile.frontend
+          file: infra/docker/Dockerfile.frontend
           push: false
-          tags: CropPulse-frontend:latest
+          tags: croppulse-frontend:latest

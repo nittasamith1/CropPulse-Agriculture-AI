@@ -1,90 +1,20 @@
-﻿# CropPulse – Environment Variables Reference
+# CropPulse Environment Variables
 
-The `.env` file is crucial for the CropPulse application. It contains secrets and configuration for MongoDB, JWT auth, AI models, SMTP email, and CORS.
+Copy `.env.example` to `.env` before running locally:
 
-Copy `.env.example` → `.env` and fill in the values. **Never commit `.env` to version control.**
-
----
-
-## Required Variables
-
-| Variable | Description | Example |
-|---|---|---|
-| `MONGODB_URI` | MongoDB Atlas connection string | `mongodb+srv://user:pass@cluster.mongodb.net/` |
-| `MONGODB_DB_NAME` | Database name | `croppulse` |
-| `SECRET_KEY` | JWT signing secret (32+ chars, random) | `openssl rand -hex 32` |
-
----
-
-## AI Model Paths
-
-| Variable | Description | Default |
-|---|---|---|
-| `DISEASE_MODEL_PATH` | Path to EfficientNet-B0 `.pth` weights | `ai_models/disease_model/disease_model.pth` |
-| `SOIL_MODEL_PATH` | Path to XGBoost/sklearn `.pkl` pipeline | `ai_models/soil_model/soil_model.pkl` |
-
-> When model files are absent, the platform runs in **stub mode** and clearly labels responses with `stub_mode: true`.
-
----
-
-## JWT Configuration
-
-| Variable | Description | Default |
-|---|---|---|
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Access token lifetime | `60` |
-| `REFRESH_TOKEN_EXPIRE_DAYS` | Refresh token lifetime | `30` |
-
----
-
-## Email (SMTP) — Optional
-
-| Variable | Description |
-|---|---|
-| `EMAIL_ENABLED` | Set to `true` to enable SMTP email |
-| `SMTP_HOST` | SMTP server hostname (e.g., `smtp.gmail.com`) |
-| `SMTP_PORT` | SMTP port (default: `587`) |
-| `SMTP_USER` | SMTP sender email address |
-| `SMTP_PASSWORD` | SMTP password or app-specific password |
-| `FROM_EMAIL` | Sender display email |
-
----
-
-## CORS & Server
-
-| Variable | Description | Default |
-|---|---|---|
-| `ALLOWED_ORIGINS` | Comma-separated list of allowed origins | `http://localhost:8080` |
-| `LOG_LEVEL` | Log verbosity: `DEBUG`, `INFO`, `WARNING` | `INFO` |
-
----
-
-## Example `.env`
-
-```ini
-# -- Required ------------------------------------------------------------------
-MONGODB_URI=mongodb+srv://myuser:mypassword@cluster0.abc.mongodb.net/
-MONGODB_DB_NAME=croppulse
-SECRET_KEY=change_me_to_a_32_char_random_string
-
-# -- AI Models -----------------------------------------------------------------
-DISEASE_MODEL_PATH=ai_models/disease_model/disease_model.pth
-SOIL_MODEL_PATH=ai_models/soil_model/soil_model.pkl
-
-# -- JWT -----------------------------------------------------------------------
-ACCESS_TOKEN_EXPIRE_MINUTES=60
-REFRESH_TOKEN_EXPIRE_DAYS=30
-
-# -- Email (optional) ----------------------------------------------------------
-EMAIL_ENABLED=false
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your-email@gmail.com
-SMTP_PASSWORD=your-app-password
-FROM_EMAIL=noreply@croppulse.com
-
-# -- CORS ----------------------------------------------------------------------
-ALLOWED_ORIGINS=http://localhost:8080,https://your-app.vercel.app
-
-# -- Logging -------------------------------------------------------------------
-LOG_LEVEL=INFO
-```
+| Variable | Purpose |
+| :--- | :--- |
+| `APP_ENV` | `development`, `production`, or `testing` |
+| `SECRET_KEY` | 64+ character random secret for JWT signing |
+| `DATABASE_URL` | Neon pooled Postgres URL (`-pooler`) for runtime queries |
+| `DATABASE_URL_UNPOOLED` | Neon direct Postgres URL for `alembic upgrade head` & RAG ingestion |
+| `DISEASE_MODEL_PATH` | Path to `.pth` weights (`./ai_models/disease_model/disease_model.pth`) |
+| `RISK_MODEL_PATH` | Path to `.pkl` risk model (`./ai_models/saved_models/risk_model.pkl`) |
+| `NLP_MODEL_PATH` | Path to `.pkl` NLP classifier (`./ai_models/saved_models/intent_classifier.pkl`) |
+| `MODEL_CONFIDENCE_THRESHOLD` | Minimum confidence (`0.65`) before gating as `UNCERTAIN` |
+| `GEMINI_API_KEY` | Optional Google Gemini API key (`google-genai`); falls back to extractive RAG when unset |
+| `GEMINI_MODEL` | Default `gemini-3.5-flash-lite` |
+| `EMBEDDING_MODEL_NAME` | Default `all-MiniLM-L6-v2` (384 dims) |
+| `RAG_TOP_K` / `RAG_SIMILARITY_THRESHOLD` | Top chunks (`4`) and cosine similarity cutoff (`0.35`) |
+| `STORAGE_DIR` | Local managed storage path for uploaded leaf images (`./storage`) |
+| `ALLOWED_ORIGINS` | Comma-separated frontend origins allowed by CORS |

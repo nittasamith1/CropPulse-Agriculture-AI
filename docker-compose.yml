@@ -1,35 +1,53 @@
-version: "3.9"
-
 services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: croppulse-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-croppulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-croppulse}
+      POSTGRES_DB: ${POSTGRES_DB:-croppulse}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-croppulse} -d ${POSTGRES_DB:-croppulse}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   backend:
     build:
       context: .
-      dockerfile: Dockerfile.backend
-    container_name: CropPulse-backend
+      dockerfile: infra/docker/Dockerfile.backend
+    container_name: croppulse-backend
     ports:
       - "8000:8000"
     env_file:
       - .env
     environment:
-      - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017}
-      - MONGODB_DB_NAME=${MONGODB_DB_NAME:-croppulse}
+      - DATABASE_URL=${DATABASE_URL:-postgresql+psycopg://croppulse:croppulse@postgres:5432/croppulse}
+      - DATABASE_URL_UNPOOLED=${DATABASE_URL_UNPOOLED:-postgresql+psycopg://croppulse:croppulse@postgres:5432/croppulse}
     depends_on:
-      - mongo
+      postgres:
+        condition: service_healthy
     volumes:
       - ./logs:/app/logs
-      - ./tmp:/app/tmp
+      - ./storage:/app/storage
       - ./ai_models:/app/ai_models
-      - ./datasets:/app/datasets
     restart: unless-stopped
 
-  mongo:
-    image: mongo:7.0
-    container_name: CropPulse-mongo
+  frontend:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.frontend
+    container_name: croppulse-frontend
     ports:
-      - "27017:27017"
-    volumes:
-      - mongo_data:/data/db
+      - "3000:80"
+    depends_on:
+      - backend
     restart: unless-stopped
 
 volumes:
-  mongo_data:
+  pgvector_data:

@@ -8,17 +8,19 @@ services:
     region: oregon
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    startCommand: alembic upgrade head && uvicorn backend.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.9
+        value: 3.12.8
       - key: APP_ENV
         value: production
-      - key: MONGODB_URI
-        sync: false  # Set in Render dashboard
-      - key: MONGODB_DB_NAME
-        value: croppulse
+      - key: DATABASE_URL
+        sync: false  # Set Neon pooled URL in Render dashboard
+      - key: DATABASE_URL_UNPOOLED
+        sync: false  # Set Neon direct URL for Alembic migrations
+      - key: GEMINI_API_KEY
+        sync: false  # Optional Gemini API key for conversational synthesis
       - key: SECRET_KEY
         generateValue: true
       - key: ALGORITHM

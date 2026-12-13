@@ -1,0 +1,46 @@
+# ── Stage 1: Builder ─────────────────────────────────────────────────────────
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc g++ libpq-dev libglib2.0-0 libsm6 libxext6 libxrender-dev libgomp1 && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# ── Stage 2: Production Runtime ───────────────────────────────────────────────
+FROM python:3.12-slim AS runtime
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 libglib2.0-0 libsm6 libxext6 libgomp1 curl && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+
+COPY backend/ ./backend/
+COPY ai_models/ ./ai_models/
+COPY datasets/ ./datasets/
+COPY knowledge_base/ ./knowledge_base/
+COPY alembic/ ./alembic/
+COPY alembic.ini ./alembic.ini
+COPY main.py ./main.py
+
+RUN mkdir -p logs storage tmp/croppulse_uploads
+
+ENV APP_ENV=production \
+    APP_PORT=8000 \
+    PYTHONPATH=/app \
+    PYTHONUNBUFFERED=1
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:8000/api/health || exit 1
+
+CMD ["sh", "-c", "alembic upgrade head && uvicorn backend.main:app --host 0.0.0.0 --port ${APP_PORT:-8000} --workers 1"]
