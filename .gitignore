@@ -4,13 +4,13 @@
 
 # ----- Environment & Secrets -----
 .env
-serviceAccountKey.json
+.env.local
+.neon
+*.tsbuildinfo
 *.pem
 *.key
 *.p12
 *.p8
-firebase-adminsdk-*.json
-google-credentials.json
 
 # ----- Python -----
 __pycache__/
@@ -51,15 +51,16 @@ venv.bak/
 # ----- AI Models & Large Files -----
 ai_models/disease_model/*.pth
 ai_models/disease_model/*.pt
-ai_models/soil_model/*.pkl
 ai_models/saved_models/*.h5
 ai_models/saved_models/*.pkl
 ai_models/saved_models/*.pt
 ai_models/saved_models/*.pth
 ai_models/saved_models/*.keras
 datasets/raw/
+datasets/*/raw/
 datasets/*.zip
 datasets/*.tar.gz
+storage/
 
 # ----- Logs -----
 logs/*.log
@@ -108,3 +109,4 @@ desktop.ini
 tmp/
 /temp/
 temp/
+.neon
