@@ -1,0 +1,90 @@
+[
+  {
+    "filename": "solanaceae_blights_and_leaf_spots.md",
+    "title": "Tomato and Potato Foliar Diseases: Early Blight, Late Blight, and Septoria Leaf Spot",
+    "institution": "University of Minnesota Extension, UC IPM, UF/IFAS Extension (EDIS VH056)",
+    "crops": ["Tomato", "Potato"],
+    "urls": [
+      "https://extension.umn.edu/plant-diseases/early-blight-tomato-and-potato",
+      "https://extension.umn.edu/plant-diseases/late-blight-tomato-and-potato",
+      "https://ipm.ucanr.edu/",
+      "https://edis.ifas.ufl.edu/"
+    ]
+  },
+  {
+    "filename": "tomato_pepper_bacterial_and_mildew.md",
+    "title": "Tomato & Pepper Bacterial Spot and Powdery Mildew Management",
+    "institution": "UF/IFAS Extension (EDIS PP362, PP353, PP109), UC IPM",
+    "crops": ["Tomato", "Pepper", "Squash"],
+    "urls": [
+      "https://edis.ifas.ufl.edu/publication/PP362",
+      "https://edis.ifas.ufl.edu/",
+      "https://ipm.ucanr.edu/"
+    ]
+  },
+  {
+    "filename": "grape_apple_corn_diseases.md",
+    "title": "Grape, Apple, and Corn Fungal Diseases: Extension Management Guide",
+    "institution": "Penn State Extension, University of Minnesota Extension",
+    "crops": ["Grape", "Apple", "Corn"],
+    "urls": [
+      "https://extension.psu.edu/",
+      "https://extension.umn.edu/plant-diseases/apple-scab",
+      "https://extension.umn.edu/corn-pest-management/northern-corn-leaf-blight"
+    ]
+  },
+  {
+    "filename": "irrigation_soil_and_cultural_prevention.md",
+    "title": "Irrigation, Soil Health, and Cultural Disease Prevention Principles",
+    "institution": "Penn State Extension, University of Minnesota Extension, University of Missouri Extension",
+    "crops": ["General"],
+    "urls": [
+      "https://extension.psu.edu/",
+      "https://extension.umn.edu/",
+      "https://extension.missouri.edu/"
+    ]
+  },
+  {
+    "filename": "cucurbit_fruit_berry_diseases.md",
+    "title": "Squash, Peach, Cherry, Strawberry, Blueberry, and Citrus Care Guide",
+    "institution": "UF/IFAS Extension, Penn State Extension, University of Minnesota Extension, UC IPM",
+    "crops": ["Squash", "Peach", "Cherry", "Strawberry", "Blueberry", "Orange"],
+    "urls": [
+      "https://edis.ifas.ufl.edu/",
+      "https://extension.psu.edu/",
+      "https://extension.umn.edu/",
+      "https://ipm.ucanr.edu/"
+    ]
+  },
+  {
+    "filename": "paddy_rice_diseases_icar_guide.md",
+    "title": "Paddy (Rice) Foliar Diseases and Field Hygiene Guide",
+    "institution": "ICAR-NRRI Cuttack, ICAR-IIRR Hyderabad, NIPHM",
+    "crops": ["Paddy", "Rice"],
+    "urls": [
+      "https://icar-nrri.in/",
+      "https://www.icar-iirr.org/",
+      "https://niphm.gov.in/"
+    ]
+  },
+  {
+    "filename": "maize_diseases_and_pests_icar_guide.md",
+    "title": "Maize Foliar Diseases and Insect-Pest Differentiation Guide",
+    "institution": "ICAR-IIMR Ludhiana, NIPHM",
+    "crops": ["Maize", "Corn"],
+    "urls": [
+      "https://iimr.icar.gov.in/",
+      "https://niphm.gov.in/"
+    ]
+  },
+  {
+    "filename": "chilli_diseases_and_pests_india_guide.md",
+    "title": "Chilli Leaf Curl, Fungal Spots, and Sucking Pest Field Guide",
+    "institution": "ICAR-IIHR Bengaluru, ICAR-IIVR Varanasi",
+    "crops": ["Chilli"],
+    "urls": [
+      "https://www.iihr.res.in/",
+      "https://iivr.icar.gov.in/"
+    ]
+  }
+]
