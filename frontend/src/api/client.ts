@@ -44,6 +44,13 @@ export class ApiError extends Error {
   }
 }
 
+export function isTransientWakeError(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return true;
+  return err.status === 408 || err.status === 502 || err.status === 503 || err.status === 504;
+}
+
+let inFlightWakePing: Promise<boolean> | null = null;
+
 async function parseErrorMessage(res: Response): Promise<string> {
   try {
     const data = await res.json();
@@ -69,7 +76,18 @@ async function apiFetch<T>(path: string, init: RequestInit = {}, auth = true): P
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 35000);
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers,
+      signal: init.signal || controller.signal,
+    });
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 
   if (res.status === 401 && auth) {
     const refresh = localStorage.getItem(REFRESH_KEY);
@@ -99,6 +117,19 @@ async function apiFetch<T>(path: string, init: RequestInit = {}, auth = true): P
 }
 
 export const apiClient = {
+  wakeUpServer(): Promise<boolean> {
+    if (inFlightWakePing) return inFlightWakePing;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 25000);
+    inFlightWakePing = fetch(`${API_BASE}/api/health`, { signal: controller.signal })
+      .then((r) => r.ok)
+      .catch(() => false)
+      .finally(() => {
+        window.clearTimeout(timer);
+        inFlightWakePing = null;
+      });
+    return inFlightWakePing;
+  },
   register(payload: {
     email: string;
     password: string;

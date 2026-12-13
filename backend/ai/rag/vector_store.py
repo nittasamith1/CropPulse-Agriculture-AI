@@ -428,12 +428,14 @@ _pg_status_cache: Dict[str, Any] = {"checked_at": 0.0, "use_pg": False}
 def select_active_vector_store(prefer_pgvector: bool = True):
     """Select cached PgVectorKnowledgeStore when reachable, otherwise LocalKnowledgeVectorStore."""
     import time
+    from backend.ai.rag.embeddings import embedding_service
+
     global _pg_store_singleton, _local_store_singleton
 
     if _local_store_singleton is None:
         _local_store_singleton = LocalKnowledgeVectorStore()
 
-    if not prefer_pgvector or settings.APP_ENV == "testing":
+    if not prefer_pgvector or settings.APP_ENV == "testing" or embedding_service.is_tfidf_only_mode():
         return _local_store_singleton
 
     if _pg_store_singleton is None:

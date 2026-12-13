@@ -307,3 +307,14 @@ def test_rag_tfidf_fallback_under_low_memory_render_mode(monkeypatch):
     assert res["storage_backend"] == "local_tfidf_fallback"
     assert len(res["citations"]) >= 1
     assert "mildew" in res["answer"].lower()
+
+
+def test_render_mode_skips_pgvector_probe(monkeypatch):
+    from backend.ai.rag.vector_store import select_active_vector_store
+
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.delenv("FORCE_TRANSFORMER_EMBEDDINGS", raising=False)
+    monkeypatch.setattr(settings, "APP_ENV", "production")
+
+    store = select_active_vector_store(prefer_pgvector=True)
+    assert isinstance(store, LocalKnowledgeVectorStore)

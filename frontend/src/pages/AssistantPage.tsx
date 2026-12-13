@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
-import { apiClient, ApiError } from "../api/client";
+import { apiClient, ApiError, isTransientWakeError } from "../api/client";
 import { CropPulseMark } from "../components/CropPulseLogo";
 import { FormattedAnswer } from "../components/FormattedAnswer";
 import { SpeakButton } from "../components/SpeakButton";
@@ -53,8 +53,14 @@ export function AssistantPage() {
     },
   ]);
   const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState("Finding simple farm advice for you...");
   const [error, setError] = useState("");
+  const [failedQuestion, setFailedQuestion] = useState<string | null>(null);
   const [openSourcesIdx, setOpenSourcesIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    void apiClient.wakeUpServer();
+  }, []);
 
   useEffect(() => {
     if (navState.initialQuestion) {
@@ -66,7 +72,7 @@ export function AssistantPage() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
 
-  const sendQuestion = async (questionText: string) => {
+  const sendQuestion = async (questionText: string, reuseLastBubble = false) => {
     const trimmed = questionText.trim();
     if (!trimmed || busy) return;
 
@@ -75,9 +81,13 @@ export function AssistantPage() {
       .slice(-6)
       .map((m) => ({ role: m.role, content: m.content }));
 
-    setMessages((prev) => [...prev, { role: "user", content: trimmed }]);
-    setInput("");
+    if (!reuseLastBubble) {
+      setMessages((prev) => [...prev, { role: "user", content: trimmed }]);
+      setInput("");
+    }
     setError("");
+    setFailedQuestion(null);
+    setBusyLabel("Finding simple farm advice for you...");
     setBusy(true);
 
     try {
@@ -99,15 +109,25 @@ export function AssistantPage() {
         conversation_history: historyTurns,
       };
 
+      const retryDelaysMs = [2000, 3500, 5000, 6500];
       let res;
-      try {
-        res = await apiClient.askAssistant(payload);
-      } catch (firstErr) {
-        if (firstErr instanceof ApiError) throw firstErr;
-        // Brief retry if Render server is waking from idle sleep
-        await new Promise((r) => setTimeout(r, 1500));
-        res = await apiClient.askAssistant(payload);
+      let lastErr: unknown = null;
+      for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
+        try {
+          res = await apiClient.askAssistant(payload);
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (!isTransientWakeError(err) || attempt === retryDelaysMs.length) {
+            throw err;
+          }
+          setBusyLabel("Waking up Farm Helper server… almost ready");
+          void apiClient.wakeUpServer();
+          await new Promise((r) => setTimeout(r, retryDelaysMs[attempt]));
+        }
       }
+      if (!res) throw lastErr;
 
       if (res.session_id) setSessionId(res.session_id);
 
@@ -124,10 +144,11 @@ export function AssistantPage() {
         },
       ]);
     } catch (err) {
+      setFailedQuestion(trimmed);
       setError(
-        err instanceof ApiError
+        err instanceof ApiError && !isTransientWakeError(err)
           ? err.message
-          : "Farm Helper server is waking up or busy right now. Please tap Ask again in a few seconds."
+          : "Farm Helper server took a moment to wake up. Tap Try Again below."
       );
     } finally {
       setBusy(false);
@@ -294,7 +315,7 @@ export function AssistantPage() {
               <div className="flex items-center gap-3">
                 <CropPulseMark size="sm" className="animate-pulse" />
                 <div className="rounded-2xl bg-oat-100 px-4 py-2.5 text-sm font-bold text-soil-800">
-                  Finding simple farm advice for you...
+                  {busyLabel}
                 </div>
               </div>
             )}
@@ -302,8 +323,18 @@ export function AssistantPage() {
           </div>
 
           {error && (
-            <div className="mx-4 mb-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-800 sm:mx-6">
-              {error}
+            <div className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-800 sm:mx-6">
+              <span>{error}</span>
+              {failedQuestion && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => sendQuestion(failedQuestion, true)}
+                  className="rounded-xl bg-red-700 px-3 py-1.5 text-xs font-extrabold text-white transition hover:bg-red-800 disabled:opacity-50"
+                >
+                  Try Again
+                </button>
+              )}
             </div>
           )}
 

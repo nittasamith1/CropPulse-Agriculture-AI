@@ -42,6 +42,13 @@ class EmbeddingService:
         self.model = None
         self.is_loaded = False
 
+    def is_tfidf_only_mode(self) -> bool:
+        """Return True on low-memory Render runtimes where SentenceTransformer is skipped."""
+        return (
+            os.environ.get("RENDER", "").lower() == "true"
+            and os.environ.get("FORCE_TRANSFORMER_EMBEDDINGS", "").lower() != "true"
+        )
+
     def load_model(self) -> bool:
         """Load SentenceTransformer model into memory."""
         if self.is_loaded and self.model is not None:
@@ -51,10 +58,7 @@ class EmbeddingService:
             if self.is_loaded and self.model is not None:
                 return True
 
-            if (
-                os.environ.get("RENDER", "").lower() == "true"
-                and os.environ.get("FORCE_TRANSFORMER_EMBEDDINGS", "").lower() != "true"
-            ):
+            if self.is_tfidf_only_mode():
                 logger.info(
                     "ℹ️ Render low-memory runtime detected; deferring to lightweight TF-IDF RAG retrieval."
                 )

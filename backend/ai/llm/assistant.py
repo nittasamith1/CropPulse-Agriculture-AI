@@ -239,20 +239,24 @@ class FarmerAssistantService:
         return "\n\n".join(lines)
 
     def _call_gemini(self, prompt: str) -> str:
-        """Invoke google-genai SDK using configured Gemini model with timeout & fallback."""
+        """Invoke google-genai SDK using configured Gemini model with fast timeout & fallback."""
+        import time
         from google import genai
         from google.genai import types
 
         client = genai.Client(
             api_key=settings.GEMINI_API_KEY,
-            http_options=types.HttpOptions(timeout=15000),
+            http_options=types.HttpOptions(timeout=10000),
         )
         candidate_models = [settings.GEMINI_MODEL]
         if settings.GEMINI_MODEL != "gemini-2.5-flash-lite":
             candidate_models.append("gemini-2.5-flash-lite")
 
+        started = time.monotonic()
         last_exc: Optional[Exception] = None
         for model_id in candidate_models:
+            if time.monotonic() - started > 16.0:
+                break
             try:
                 response = client.models.generate_content(
                     model=model_id,
