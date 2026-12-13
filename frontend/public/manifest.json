@@ -1,0 +1,16 @@
+{
+  "name": "CropPulse — Simple Crop Care Helper",
+  "short_name": "CropPulse",
+  "description": "AI-Powered Crop Health & Farmer Intelligence Platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbf9f5",
+  "theme_color": "#1b5e20",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
