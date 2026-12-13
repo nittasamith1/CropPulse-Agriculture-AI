@@ -39,28 +39,30 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
-    # ── MongoDB Atlas ─────────────────────────────────────────
-    MONGODB_URI: str = "mongodb://localhost:27017"
-    MONGODB_DB_NAME: str = "croppulse"
+    # ── PostgreSQL + pgvector (Neon Lakebase Postgres) ───────
+    DATABASE_URL: str = "postgresql+psycopg://croppulse:croppulse@localhost:5432/croppulse"
+    DATABASE_URL_UNPOOLED: str = ""
+    NEON_BRANCH: str = ""
 
-    # ── MongoDB Collection Names ──────────────────────────────
-    COLLECTION_USERS: str = "users"
-    COLLECTION_FARMS: str = "farms"
-    COLLECTION_FIELDS: str = "fields"
-    COLLECTION_DISEASE_PREDICTIONS: str = "disease_predictions"
-    COLLECTION_SOIL_PREDICTIONS: str = "soil_predictions"
-    COLLECTION_PREDICTIONS: str = "predictions"
-    COLLECTION_WEATHER_OBSERVATIONS: str = "weather_observations"
-    COLLECTION_RISK_ASSESSMENTS: str = "risk_assessments"
-    COLLECTION_IRRIGATION_RECOMMENDATIONS: str = "irrigation_recommendations"
-    COLLECTION_NOTIFICATIONS: str = "notifications"
-    COLLECTION_REPORTS: str = "reports"
-    COLLECTION_ANALYTICS: str = "analytics"
-    COLLECTION_ACTIVITY_LOGS: str = "activity_logs"
-    COLLECTION_ADMIN_LOGS: str = "admin_logs"
-    COLLECTION_SETTINGS: str = "settings"
-    COLLECTION_REFRESH_TOKENS: str = "refresh_tokens"
-    COLLECTION_RESET_TOKENS: str = "reset_tokens"
+    @staticmethod
+    def _normalize_postgres_url(url: str) -> str:
+        raw = (url or "").strip()
+        if raw.startswith("postgres://"):
+            return "postgresql+psycopg://" + raw[len("postgres://"):]
+        if raw.startswith("postgresql://"):
+            return "postgresql+psycopg://" + raw[len("postgresql://"):]
+        return raw
+
+    @property
+    def postgres_url(self) -> str:
+        """Normalized pooled connection string for runtime SQLAlchemy traffic."""
+        return self._normalize_postgres_url(self.DATABASE_URL)
+
+    @property
+    def postgres_unpooled_url(self) -> str:
+        """Normalized direct connection string for Alembic/DDL/pgvector ingestion."""
+        target = self.DATABASE_URL_UNPOOLED.strip() or self.DATABASE_URL
+        return self._normalize_postgres_url(target)
 
     # ── SMTP Email ────────────────────────────────────────────
     SMTP_HOST: str = "smtp.gmail.com"
@@ -72,16 +74,21 @@ class Settings(BaseSettings):
     EMAIL_ENABLED: bool = False
 
     # ── AI Model Configurations ───────────────────────────────
-    # PyTorch EfficientNet-B0 Disease Model (.pth)
     DISEASE_MODEL_PATH: str = "./ai_models/disease_model/disease_model.pth"
-    # XGBoost / Scikit-Learn Tabular Soil Model (.pkl)
-    SOIL_MODEL_PATH: str = "./ai_models/soil_model/soil_model.pkl"
     DISEASE_CLASSES_PATH: str = "./datasets/disease/disease_labels.csv"
+    RISK_MODEL_PATH: str = "./ai_models/saved_models/risk_model.pkl"
+    NLP_MODEL_PATH: str = "./ai_models/saved_models/intent_classifier.pkl"
     MODEL_CONFIDENCE_THRESHOLD: float = 0.65
 
-    # ── Weather Intelligence (Open-Meteo) ─────────────────────
-    OPEN_METEO_BASE_URL: str = "https://api.open-meteo.com/v1"
-    WEATHER_CACHE_TTL_SECONDS: int = 1800  # 30-minute cache TTL
+    # ── Gemini LLM & RAG ──────────────────────────────────────
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    EMBEDDING_MODEL_NAME: str = "all-MiniLM-L6-v2"
+    RAG_TOP_K: int = 4
+    RAG_SIMILARITY_THRESHOLD: float = 0.35
+
+    # ── Storage ───────────────────────────────────────────────
+    STORAGE_DIR: str = "./storage"
 
     # ── CORS ──────────────────────────────────────────────────
     ALLOWED_ORIGINS: str = (

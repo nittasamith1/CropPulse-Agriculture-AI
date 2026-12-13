@@ -1,7 +1,7 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 
 # ==========================
-# FastAPI
+# FastAPI & ASGI Server
 # ==========================
 fastapi>=0.115.0
 uvicorn[standard]>=0.34.0
@@ -9,14 +9,14 @@ python-multipart>=0.0.20
 httpx>=0.28.0
 
 # ==========================
-# Pydantic
+# Pydantic & Settings
 # ==========================
 pydantic>=2.10.0
 pydantic-settings>=2.10.0
 email-validator>=2.2.0
 
 # ==========================
-# Authentication
+# Authentication & Security
 # ==========================
 python-jose[cryptography]>=3.3.0
 passlib[bcrypt]>=1.7.4
@@ -24,19 +24,15 @@ bcrypt>=4.0.1
 python-dotenv>=1.0.0
 
 # ==========================
-# MongoDB
+# PostgreSQL & pgvector (Neon Lakebase Postgres)
 # ==========================
-motor>=3.7.0
-pymongo>=4.11.0
-dnspython>=2.7.0
+SQLAlchemy>=2.0.0
+psycopg[binary]>=3.2.0
+pgvector>=0.3.0
+alembic>=1.13.0
 
 # ==========================
-# Email
-# ==========================
-aiosmtplib>=3.0.0
-
-# ==========================
-# AI / ML (PyTorch & Tabular ML)
+# Machine Learning & Deep Learning
 # ==========================
 torch>=2.2.0
 torchvision>=0.17.0
@@ -48,22 +44,23 @@ xgboost>=2.0.0
 opencv-python-headless>=4.10.0
 Pillow>=10.4.0
 matplotlib>=3.9.0
+seaborn>=0.13.0
+joblib>=1.4.0
 
 # ==========================
-# Reports
+# NLP, LLM & RAG
 # ==========================
-reportlab>=4.2.0
-fpdf2>=2.8.0
+nltk>=3.9.0
+sentence-transformers>=3.0.0
+google-genai>=1.0.0
+pypdf>=5.0.0
+langchain-text-splitters>=0.3.0
 
 # ==========================
-# Rate Limiting
+# Rate Limiting & Logging
 # ==========================
 slowapi>=0.1.9
 limits>=4.0.0
-
-# ==========================
-# Logging
-# ==========================
 loguru>=0.7.2
 
 # ==========================

@@ -1,12 +1,12 @@
 """
 CropPulse – File Storage Service Abstraction
-Provides pluggable object storage (GridFS default; ready for AWS S3, Cloudflare R2, or Azure Blob).
+Provides pluggable object storage defaulting to managed local storage
+(`backend/services/storage_service.py`).
 """
 
 from abc import ABC, abstractmethod
-from typing import Optional, Tuple
-from loguru import logger
-from backend.services.gridfs_service import gridfs_service
+from typing import Tuple
+from backend.services.storage_service import local_storage_service
 
 
 class BaseStorageService(ABC):
@@ -18,8 +18,8 @@ class BaseStorageService(ABC):
         pass
 
     @abstractmethod
-    async def download_file(self, file_id: str) -> Tuple[bytes, str]:
-        """Download file content and content_type."""
+    async def download_file(self, file_id: str) -> Tuple[bytes, str, str]:
+        """Download file content, filename, and content_type."""
         pass
 
     @abstractmethod
@@ -28,24 +28,22 @@ class BaseStorageService(ABC):
         pass
 
 
-class GridFSStorageService(BaseStorageService):
-    """MongoDB GridFS storage implementation."""
+class ManagedLocalStorageProvider(BaseStorageService):
+    """Managed local filesystem storage replacing legacy GridFS."""
 
     async def upload_file(self, content: bytes, filename: str, content_type: str, metadata: dict) -> str:
-        user_id = metadata.get("user_id", "system")
-        category = metadata.get("category", "leaf")
+        return await local_storage_service.save_file(
+            content=content,
+            filename=filename,
+            content_type=content_type,
+            metadata=metadata,
+        )
 
-        if category == "report":
-            return await gridfs_service.upload_report_pdf(content, filename, user_id)
-        else:
-            return await gridfs_service.upload_leaf_image(content, filename, user_id, content_type)
-
-    async def download_file(self, file_id: str) -> Tuple[bytes, str]:
-        return await gridfs_service.download_file(file_id)
+    async def download_file(self, file_id: str) -> Tuple[bytes, str, str]:
+        return await local_storage_service.read_file(file_id)
 
     async def delete_file(self, file_id: str) -> bool:
-        return await gridfs_service.delete_file(file_id)
+        return await local_storage_service.delete_file(file_id)
 
 
-# Primary storage provider (GridFS)
-file_service: BaseStorageService = GridFSStorageService()
+file_service: BaseStorageService = ManagedLocalStorageProvider()

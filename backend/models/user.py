@@ -162,15 +162,3 @@ class DiseaseResultResponse(BaseModel):
     stub_mode: bool
     model_version: str
     created_at: str
-
-
-class SoilResultResponse(BaseModel):
-    """Soil moisture prediction result."""
-    success: bool
-    prediction_id: str
-    predicted_moisture: float
-    moisture_percent: str
-    irrigation_recommendation: str
-    next_watering_days: int
-    confidence: float
-    created_at: str
