@@ -10,12 +10,32 @@ _ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _ROOT_DIR not in sys.path:
     sys.path.insert(0, _ROOT_DIR)
 
+os.environ["APP_ENV"] = "testing"
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 from fastapi.testclient import TestClient
 
 from backend.main import app
+from backend.config import settings
 from backend.dependencies import get_current_user
+from backend.services.storage_service import local_storage_service
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _isolate_test_storage(tmp_path_factory):
+    """Redirect uploaded files and temp dirs away from repo working directories during pytest."""
+    test_storage = str(tmp_path_factory.mktemp("croppulse_storage"))
+    test_uploads = str(tmp_path_factory.mktemp("croppulse_uploads"))
+    orig_base = local_storage_service.base_dir
+    orig_temp = settings.UPLOAD_TEMP_DIR
+    local_storage_service.base_dir = test_storage
+    settings.UPLOAD_TEMP_DIR = test_uploads
+    try:
+        yield
+    finally:
+        local_storage_service.base_dir = orig_base
+        settings.UPLOAD_TEMP_DIR = orig_temp
 
 
 @pytest.fixture

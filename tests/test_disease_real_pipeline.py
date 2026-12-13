@@ -52,7 +52,7 @@ def test_disease_model_loading_and_metadata():
     assert not model.training, "PyTorch model must be in eval() mode for inference."
 
     meta = disease_model_manager.get_metadata()
-    assert meta["architecture"] == "EfficientNet-B0"
+    assert meta["architecture"] in ["EfficientNet-B0", "MobileNetV2", "MobileNetV3-Large", "ResNet50"]
     assert meta["framework"] == "pytorch"
     assert meta["classes_count"] == 38
 

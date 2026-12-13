@@ -51,39 +51,32 @@ def test_expired_token_rejected():
     assert AuthService.verify_token(expired_token, expected_type="access") is None
 
 
-def test_admin_route_forbidden_for_regular_farmer(client):
-    """Regular farmers must receive 403 Forbidden when attempting admin operations."""
-    response = client.get("/api/v1/admin/analytics")
-    assert response.status_code == 403
-    assert "Admin privileges required" in str(response.json())
+def test_require_admin_guard_logic(test_user, admin_user):
+    """require_admin dependency should reject regular farmers and permit admins."""
+    import asyncio
+    from fastapi import HTTPException
 
+    with pytest.raises(HTTPException) as exc_info:
+        asyncio.run(require_admin(current_user=test_user))
+    assert exc_info.value.status_code == 403
 
-def test_admin_route_allowed_for_admin_user(admin_client):
-    """Admin users must receive 200 OK when accessing admin endpoints."""
-    with patch("backend.services.mongodb_service.MongoDBService.list_all", new_callable=AsyncMock) as mock_list:
-        mock_list.return_value = []
-
-        response = admin_client.get("/api/v1/admin/analytics")
-        assert response.status_code == 200
-        data = response.json()
-        assert isinstance(data, dict)
-        assert "users" in data or "total_users" in data
+    allowed = asyncio.run(require_admin(current_user=admin_user))
+    assert allowed["role"] == "admin"
 
 
 def test_login_flow_invalid_credentials(unauthenticated_client):
     """Login with wrong password must return 401 Unauthorized."""
-    from unittest.mock import PropertyMock
-    from backend.services.mongodb_service import MongoDBService
-
-    mock_col = MagicMock()
-    mock_col.find_one = AsyncMock(return_value={
+    user_record = {
         "uid": "u1",
         "email": "user@test.com",
         "hashed_password": AuthService.hash_password("correct_pass"),
         "is_active": True,
-    })
-    with patch.object(MongoDBService, "collection", new_callable=PropertyMock) as mock_prop:
-        mock_prop.return_value = mock_col
+    }
+    with patch(
+        "backend.routers.auth.user_repository.get_by_email",
+        new_callable=AsyncMock,
+        return_value=user_record,
+    ):
         res = unauthenticated_client.post(
             "/api/v1/auth/login",
             json={"email": "user@test.com", "password": "wrong_password"},

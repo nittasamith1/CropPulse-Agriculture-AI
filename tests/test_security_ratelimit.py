@@ -36,7 +36,7 @@ def test_structured_404_error_response(client):
 
 def test_structured_422_validation_error_response(client):
     """Verify validation errors return structured 422 JSON payload."""
-    response = client.post("/api/v1/soil/predict", json={"temperature": "invalid_string_not_float"})
+    response = client.post("/api/v1/risk/evaluate", json={"temperature": "invalid_string_not_float"})
     assert response.status_code == 422
     data = response.json()
     assert data["success"] is False
