@@ -1,0 +1,375 @@
+{
+  "dataset_path": "datasets/nlp/farmer_queries.csv",
+  "total_records": 500,
+  "train_records": 400,
+  "test_records": 100,
+  "algorithm": "TF-IDF + LogisticRegression",
+  "best_params": {
+    "clf__C": 5.0,
+    "tfidf__min_df": 1,
+    "tfidf__ngram_range": [
+      1,
+      2
+    ]
+  },
+  "cv_5fold_macro_f1": 0.8723,
+  "test_accuracy": 0.83,
+  "test_macro_precision": 0.8315,
+  "test_macro_recall": 0.83,
+  "test_macro_f1": 0.8278,
+  "mean_inference_latency_ms": 2.9966,
+  "p95_inference_latency_ms": 5.4613,
+  "confidence_threshold": 0.38,
+  "labels": [
+    "disease_identification",
+    "treatment_information",
+    "disease_prevention",
+    "irrigation_information",
+    "general_agricultural_information"
+  ],
+  "confusion_matrix": [
+    [
+      18,
+      2,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      19,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      2,
+      16,
+      1,
+      1
+    ],
+    [
+      0,
+      0,
+      2,
+      17,
+      1
+    ],
+    [
+      1,
+      0,
+      3,
+      3,
+      13
+    ]
+  ],
+  "per_class_metrics": {
+    "disease_identification": {
+      "precision": 0.9474,
+      "recall": 0.9,
+      "f1_score": 0.9231,
+      "support": 20
+    },
+    "treatment_information": {
+      "precision": 0.8261,
+      "recall": 0.95,
+      "f1_score": 0.8837,
+      "support": 20
+    },
+    "disease_prevention": {
+      "precision": 0.7619,
+      "recall": 0.8,
+      "f1_score": 0.7805,
+      "support": 20
+    },
+    "irrigation_information": {
+      "precision": 0.8095,
+      "recall": 0.85,
+      "f1_score": 0.8293,
+      "support": 20
+    },
+    "general_agricultural_information": {
+      "precision": 0.8125,
+      "recall": 0.65,
+      "f1_score": 0.7222,
+      "support": 20
+    }
+  },
+  "top_indicative_ngrams": {
+    "disease_identification": [
+      {
+        "term": "leaf",
+        "weight": 4.7659
+      },
+      {
+        "term": "dark",
+        "weight": 2.6857
+      },
+      {
+        "term": "brown",
+        "weight": 2.5101
+      },
+      {
+        "term": "yellow",
+        "weight": 2.4804
+      },
+      {
+        "term": "white",
+        "weight": 1.7492
+      },
+      {
+        "term": "lesion",
+        "weight": 1.7374
+      },
+      {
+        "term": "foliage",
+        "weight": 1.7165
+      },
+      {
+        "term": "spot",
+        "weight": 1.5688
+      }
+    ],
+    "disease_prevention": [
+      {
+        "term": "prevent",
+        "weight": 4.8208
+      },
+      {
+        "term": "avoid",
+        "weight": 2.4886
+      },
+      {
+        "term": "preventive",
+        "weight": 2.2068
+      },
+      {
+        "term": "protect",
+        "weight": 1.9274
+      },
+      {
+        "term": "keep",
+        "weight": 1.6558
+      },
+      {
+        "term": "infection",
+        "weight": 1.5988
+      },
+      {
+        "term": "how can",
+        "weight": 1.4488
+      },
+      {
+        "term": "step",
+        "weight": 1.3757
+      }
+    ],
+    "general_agricultural_information": [
+      {
+        "term": "soil",
+        "weight": 2.0857
+      },
+      {
+        "term": "farm",
+        "weight": 1.784
+      },
+      {
+        "term": "good",
+        "weight": 1.5222
+      },
+      {
+        "term": "plant",
+        "weight": 1.5158
+      },
+      {
+        "term": "seed",
+        "weight": 1.4084
+      },
+      {
+        "term": "how",
+        "weight": 1.394
+      },
+      {
+        "term": "ph",
+        "weight": 1.3412
+      },
+      {
+        "term": "what does",
+        "weight": 1.2589
+      }
+    ],
+    "irrigation_information": [
+      {
+        "term": "water",
+        "weight": 7.0209
+      },
+      {
+        "term": "irrigation",
+        "weight": 3.0318
+      },
+      {
+        "term": "irrigate",
+        "weight": 1.9681
+      },
+      {
+        "term": "much",
+        "weight": 1.6149
+      },
+      {
+        "term": "often",
+        "weight": 1.6132
+      },
+      {
+        "term": "should water",
+        "weight": 1.5971
+      },
+      {
+        "term": "drip",
+        "weight": 1.498
+      },
+      {
+        "term": "when",
+        "weight": 1.4479
+      }
+    ],
+    "treatment_information": [
+      {
+        "term": "treat",
+        "weight": 3.1019
+      },
+      {
+        "term": "control",
+        "weight": 2.2888
+      },
+      {
+        "term": "spray",
+        "weight": 2.2035
+      },
+      {
+        "term": "infect",
+        "weight": 1.9004
+      },
+      {
+        "term": "treatment",
+        "weight": 1.8917
+      },
+      {
+        "term": "manage",
+        "weight": 1.8818
+      },
+      {
+        "term": "spot",
+        "weight": 1.8533
+      },
+      {
+        "term": "blight",
+        "weight": 1.5817
+      }
+    ]
+  },
+  "misclassified_test_samples": [
+    {
+      "query": "When should I side-dress corn with additional nutrients?",
+      "true_intent": "general_agricultural_information",
+      "predicted_intent": "irrigation_information",
+      "confidence": 0.4121
+    },
+    {
+      "query": "How much spacing should I leave between tomato plants for airflow?",
+      "true_intent": "disease_prevention",
+      "predicted_intent": "irrigation_information",
+      "confidence": 0.3723
+    },
+    {
+      "query": "How can cover crops help suppress soil pathogens naturally?",
+      "true_intent": "disease_prevention",
+      "predicted_intent": "general_agricultural_information",
+      "confidence": 0.5375
+    },
+    {
+      "query": "How can I tell if a seedling is healthy before transplanting?",
+      "true_intent": "general_agricultural_information",
+      "predicted_intent": "disease_prevention",
+      "confidence": 0.6876
+    },
+    {
+      "query": "how to tell if pepper plant is overwatered",
+      "true_intent": "irrigation_information",
+      "predicted_intent": "general_agricultural_information",
+      "confidence": 0.5592
+    },
+    {
+      "query": "How does shade netting help vegetables during extreme summer heat?",
+      "true_intent": "general_agricultural_information",
+      "predicted_intent": "irrigation_information",
+      "confidence": 0.4623
+    },
+    {
+      "query": "tips to stop powdery mildew before it starts",
+      "true_intent": "disease_prevention",
+      "predicted_intent": "treatment_information",
+      "confidence": 0.5591
+    },
+    {
+      "query": "How do I prevent soil crusting after heavy irrigation?",
+      "true_intent": "irrigation_information",
+      "predicted_intent": "disease_prevention",
+      "confidence": 0.6796
+    },
+    {
+      "query": "Why do tomato plants produce lots of leaves but very few flowers?",
+      "true_intent": "general_agricultural_information",
+      "predicted_intent": "disease_identification",
+      "confidence": 0.5073
+    },
+    {
+      "query": "help identify leaf spot on my soybean crop",
+      "true_intent": "disease_identification",
+      "predicted_intent": "treatment_information",
+      "confidence": 0.4076
+    },
+    {
+      "query": "How do I avoid waterlogging in heavy clay fields?",
+      "true_intent": "irrigation_information",
+      "predicted_intent": "disease_prevention",
+      "confidence": 0.639
+    },
+    {
+      "query": "How do I thin crowded seedlings without damaging neighboring roots?",
+      "true_intent": "general_agricultural_information",
+      "predicted_intent": "irrigation_information",
+      "confidence": 0.2746
+    },
+    {
+      "query": "What general steps support sustainable soil fertility year after year?",
+      "true_intent": "general_agricultural_information",
+      "predicted_intent": "disease_prevention",
+      "confidence": 0.3495
+    },
+    {
+      "query": "What is the best first response when fungal lesions appear?",
+      "true_intent": "treatment_information",
+      "predicted_intent": "general_agricultural_information",
+      "confidence": 0.2743
+    },
+    {
+      "query": "how do i protect potato plants from late blight",
+      "true_intent": "disease_prevention",
+      "predicted_intent": "treatment_information",
+      "confidence": 0.5497
+    },
+    {
+      "query": "Is this bacterial blight or fungal leaf spot on my crop?",
+      "true_intent": "disease_identification",
+      "predicted_intent": "treatment_information",
+      "confidence": 0.4986
+    },
+    {
+      "query": "how to harden off seedlings before planting outdoors",
+      "true_intent": "general_agricultural_information",
+      "predicted_intent": "disease_prevention",
+      "confidence": 0.426
+    }
+  ]
+}

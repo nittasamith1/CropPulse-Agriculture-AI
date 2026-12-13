@@ -1,0 +1,501 @@
+query,intent
+Why are my tomato leaves turning yellow?,disease_identification
+My potato leaves have dark brown spots on the edges.,disease_identification
+White powdery coating appeared on my squash leaves.,disease_identification
+Can you tell what is infecting my corn leaves?,disease_identification
+I see orange rust pustules on the underside of maize leaves.,disease_identification
+Black circular lesions are spreading on my apple leaves.,disease_identification
+My grape leaves have reddish brown blotches and are curling.,disease_identification
+Why are the lower leaves of my tomato plant wilting and yellowing?,disease_identification
+Small water-soaked spots appeared on my bell pepper leaves.,disease_identification
+My strawberry leaves have dark purple spots on them.,disease_identification
+Leaves on my cherry tree have white dusty patches.,disease_identification
+There are concentric brown rings on my tomato foliage.,disease_identification
+My potato plants have fuzzy gray mold under the leaves.,disease_identification
+Why do my tomato leaves look curled and stunted at the top?,disease_identification
+My orange tree leaves are showing blotchy yellow mottling.,disease_identification
+What disease causes black sunken spots on grape berries and leaves?,disease_identification
+Are these yellow halos around brown spots bacterial spot?,disease_identification
+My peach leaves have small shot-hole lesions.,disease_identification
+Why are the tips of my corn leaves drying out with gray streaks?,disease_identification
+Noticeable mosaic light and dark green patterns on tomato leaves.,disease_identification
+Tiny yellow specks and webbing appeared under my tomato leaves.,disease_identification
+My crop leaves suddenly turned pale and spotted after heavy rain.,disease_identification
+Identify the infection shown by dark necrotic patches on potato foliage.,disease_identification
+Why are my pepper leaves dropping with dark spots?,disease_identification
+What causes brown scorched margins on strawberry leaves?,disease_identification
+My apple tree leaves have velvety olive-green spots.,disease_identification
+Why are my grapevine leaves showing tiger-stripe yellowing between veins?,disease_identification
+My seedling stems are turning brown and falling over.,disease_identification
+What fungal infection causes gray oval spots on corn?,disease_identification
+Are brown concentric target spots on tomato leaves early blight?,disease_identification
+My potato tubers and lower leaves look dark and rotted.,disease_identification
+Why is there a white cottony growth on my pumpkin leaves?,disease_identification
+Could this leaf curling be caused by a plant virus?,disease_identification
+My tomato fruit has dark leathery patches near the bottom.,disease_identification
+Why are my leaves developing yellow patches after humid weather?,disease_identification
+What disease turns apple leaves rusty orange?,disease_identification
+My chilli leaves are curling upward and shrinking.,disease_identification
+Is this bacterial blight or fungal leaf spot on my crop?,disease_identification
+Why do my potato leaves smell musty and turn black quickly?,disease_identification
+My crop shows necrotic brown lesions with yellow borders.,disease_identification
+What pathogen causes powdery white film on cherry foliage?,disease_identification
+Why are older leaves dying from the bottom up with brown spots?,disease_identification
+My corn leaves have long cigar-shaped grayish green lesions.,disease_identification
+Does yellowing between leaf veins indicate a disease or nutrient issue?,disease_identification
+Why are tiny black dots visible inside the brown spots on tomato leaves?,disease_identification
+My grape leaves have angular brown spots along the veins.,disease_identification
+What is causing silvery streaks and spots on my pepper leaves?,disease_identification
+My crop foliage looks scorched and covered in dark fungal spores.,disease_identification
+Are these raised orange bumps on wheat or corn leaves rust?,disease_identification
+Why are my tomato seedlings developing dark lesions near the stem?,disease_identification
+What kind of leaf spot makes brown patches on soybean leaves?,disease_identification
+My plants have sudden leaf drop and brown oozing spots.,disease_identification
+Could wet leaves overnight cause these dark water-soaked blotches?,disease_identification
+Why are my crop leaves crinkled and mottled yellow?,disease_identification
+What disease makes black rot rings on apples and apple leaves?,disease_identification
+My bell pepper leaves look blistered with small brown scabs.,disease_identification
+Why do my tomato leaves have pale green spots on top and fuzzy mold underneath?,disease_identification
+Is this late blight or early blight on my potato crop?,disease_identification
+My leaves are covered in fine stippling and yellow bronzing.,disease_identification
+Why are my strawberry plants turning reddish-purple along the leaf edges?,disease_identification
+What causes dark brown streaks along maize stalks and leaves?,disease_identification
+My squash foliage has white dust spreading across the upper surface.,disease_identification
+Why are my peach tree leaves covered in small dark speckles?,disease_identification
+Are yellow curled tomato leaves a sign of leaf curl virus?,disease_identification
+What symptom distinguishes bacterial spot from septoria leaf spot?,disease_identification
+My potato foliage is collapsing with dark wet lesions.,disease_identification
+Why do my grape leaves look sunburned with dark dead patches?,disease_identification
+Does dark powdery soot on leaves mean fungal infection?,disease_identification
+My crop leaves have dry papery spots that tear easily.,disease_identification
+What disease produces target-like concentric rings on potato leaves?,disease_identification
+How can I treat this disease?,treatment_information
+What should I do to cure early blight on my tomato crop?,treatment_information
+How do I manage late blight once it appears on potato leaves?,treatment_information
+What is the recommended way to control powdery mildew on squash?,treatment_information
+Should I remove infected leaves from my tomato plants?,treatment_information
+How do I stop bacterial spot from spreading on bell peppers?,treatment_information
+What organic options help manage apple scab infection?,treatment_information
+Can I save my tomato plants after detecting leaf mold?,treatment_information
+What steps should I take immediately after finding septoria leaf spot?,treatment_information
+How do farmers treat common rust on corn?,treatment_information
+Is pruning infected branches helpful for grape black rot?,treatment_information
+What safe treatment works for spider mites on tomato leaves?,treatment_information
+How do I handle a crop infected with tomato yellow leaf curl virus?,treatment_information
+Should I destroy plants with severe viral mosaic infection?,treatment_information
+What approved management practices control cedar apple rust?,treatment_information
+How can I manage strawberry leaf scorch after infection starts?,treatment_information
+Are copper-based sprays used for managing early blight?,treatment_information
+What do I do with severely diseased plant debris after pruning?,treatment_information
+Can neem oil help reduce mild powdery mildew on leaves?,treatment_information
+How should I treat peach bacterial spot during the growing season?,treatment_information
+What action is needed when northern corn leaf blight is confirmed?,treatment_information
+Can infected potato foliage still be treated before tuber rot starts?,treatment_information
+How do I sanitize pruning tools after cutting diseased tomato stems?,treatment_information
+Is there any cure for citrus greening once a tree is infected?,treatment_information
+What integrated pest management steps treat target spot in tomatoes?,treatment_information
+How often should approved bio-fungicides be applied for leaf spot?,treatment_information
+Can removing lower infected leaves slow down blight spread?,treatment_information
+What supportive care helps mildly infected plants recover?,treatment_information
+How do I control whiteflies carrying tomato leaf curl virus?,treatment_information
+What is the best first response when fungal lesions appear?,treatment_information
+Should I isolate potted crops showing bacterial leaf spots?,treatment_information
+How do I manage grapevine esca symptoms in an existing vineyard?,treatment_information
+What safe treatment controls fungal leaf blight on grapes?,treatment_information
+Can baking soda or potassium bicarbonate sprays help powdery mildew?,treatment_information
+How should I dispose of late blight infected potato haulms?,treatment_information
+What should I avoid spraying when crops are flowering during treatment?,treatment_information
+How do I treat cherry powdery mildew safely before harvest?,treatment_information
+Are biological controls like Bacillus subtilis effective for leaf spots?,treatment_information
+What immediate field actions reduce spore spread after diagnosis?,treatment_information
+How do I manage gray leaf spot in sweet corn?,treatment_information
+Should I harvest healthy fruits early if late blight hits the field?,treatment_information
+What steps control spider mite outbreaks without harming pollinators?,treatment_information
+Can copper soap reduce bacterial spot progression on peppers?,treatment_information
+How do I treat fungal rust on fruit trees responsibly?,treatment_information
+What extension-recommended measures control early stage blight?,treatment_information
+When should I consult an agronomist before applying fungicides?,treatment_information
+How do I manage leaf scorch in strawberry beds?,treatment_information
+What should I do if treatment does not stop leaf spots after two weeks?,treatment_information
+Is sulfur spray safe to use on squash during hot afternoon sun?,treatment_information
+How do I manage mosaic virus symptoms to protect healthy neighbors?,treatment_information
+What safe cleanup is required after pulling diseased plants?,treatment_information
+How can I manage black rot on apples already showing leaf spots?,treatment_information
+What steps help reduce fungal sporulation on wet tomato leaves?,treatment_information
+Should I stop overhead spraying while treating foliar fungal disease?,treatment_information
+How do I treat mild leaf mold in a greenhouse tomato setup?,treatment_information
+What precautions must I take before applying any crop treatment?,treatment_information
+Can roguing infected plants stop virus transmission across the plot?,treatment_information
+How do I manage early bacterial lesions on young pepper transplants?,treatment_information
+What cultural control helps recover crops stressed by foliar spot?,treatment_information
+Should I rotate active ingredients if treating recurring leaf blight?,treatment_information
+How do I protect remaining healthy tomatoes after one plant gets blight?,treatment_information
+What safe organic remedies help suppress powdery mildew patches?,treatment_information
+When is it too late to treat a severely blighted potato field?,treatment_information
+How do I handle leaf curl symptoms without overusing chemicals?,treatment_information
+What supportive measures stop secondary rot on damaged leaves?,treatment_information
+Can pruning suckers improve treatment spray coverage on tomatoes?,treatment_information
+How do I manage downy or powdery fungal patches safely?,treatment_information
+What follow-up care is recommended after removing blighted foliage?,treatment_information
+How should I act on a moderate confidence disease warning?,treatment_information
+What non-chemical actions help contain an active leaf infection?,treatment_information
+How can I prevent crop infection?,disease_prevention
+What farming practices stop fungal blights before they start?,disease_prevention
+How can I protect my tomatoes from getting early blight next season?,disease_prevention
+Why is crop rotation important for preventing soil-borne diseases?,disease_prevention
+How much spacing should I leave between tomato plants for airflow?,disease_prevention
+Does mulching around plants prevent soil splash onto lower leaves?,disease_prevention
+How can I keep potato crops safe from late blight during rainy weather?,disease_prevention
+What preventive steps reduce powdery mildew in squash and pumpkins?,disease_prevention
+How should I clean garden tools to prevent spreading plant pathogens?,disease_prevention
+Are disease-resistant seed varieties effective against leaf curl virus?,disease_prevention
+How does pruning lower branches help prevent fungal leaf spots?,disease_prevention
+What greenhouse ventilation setup prevents tomato leaf mold?,disease_prevention
+Why should I avoid working in the field when leaves are wet?,disease_prevention
+How can I prevent apple scab spores from surviving winter on fallen leaves?,disease_prevention
+What seed treatment or certified seed steps prevent bacterial spot?,disease_prevention
+How do I keep whiteflies away from healthy tomato seedlings?,disease_prevention
+Why shouldn't potatoes and tomatoes be planted right next to each other?,disease_prevention
+What sanitation steps should I take between harvesting and replanting?,disease_prevention
+How can I protect corn from northern leaf blight before monsoon season?,disease_prevention
+Does drip irrigation reduce leaf disease compared to overhead sprinklers?,disease_prevention
+How do I prevent rust fungi from building up in my orchard?,disease_prevention
+What quarantine steps keep new transplants from bringing disease?,disease_prevention
+How can I avoid nitrogen over-fertilization that invites powdery mildew?,disease_prevention
+Why is weed control important for preventing crop viral diseases?,disease_prevention
+How do I store seed potatoes to prevent blight carryover?,disease_prevention
+What preventative care reduces bacterial diseases in bell peppers?,disease_prevention
+How can balanced soil fertility make crops more resilient to infection?,disease_prevention
+Why should fallen fruit and diseased leaves be removed before winter?,disease_prevention
+How do I prevent septoria leaf spot from returning every summer?,disease_prevention
+What preventive netting protects nursery seedlings from insect vectors?,disease_prevention
+How does morning watering help prevent overnight fungal infections?,disease_prevention
+What steps protect grapevines from black rot early in spring?,disease_prevention
+How can I monitor my field weekly to catch diseases early?,disease_prevention
+What biosecurity habits prevent carrying spores on boots or clothing?,disease_prevention
+How do I reduce leaf wetness duration in humid climates?,disease_prevention
+Which rotation crops break the cycle of solanaceous blights?,disease_prevention
+How can raised beds prevent root and lower-leaf fungal problems?,disease_prevention
+What orchard pruning practices lower humidity inside the canopy?,disease_prevention
+How do I keep strawberry beds dry enough to prevent leaf scorch?,disease_prevention
+Why should volunteer potato plants be destroyed before planting?,disease_prevention
+How can cover crops help suppress soil pathogens naturally?,disease_prevention
+What preventive spraying schedule is used only when weather risk is high?,disease_prevention
+How do I avoid spreading tobacco mosaic virus by hand?,disease_prevention
+What nursery hygiene prevents damping-off and early seedling blight?,disease_prevention
+How can windbreaks or row orientation improve field air circulation?,disease_prevention
+Why is inspecting the underside of leaves weekly good prevention?,disease_prevention
+How do I select healthy grafts and disease-free rootstock?,disease_prevention
+What preventive steps minimize spider mite flare-ups in dry heat?,disease_prevention
+How does clearing crop residue after harvest protect next year's yield?,disease_prevention
+How can I harden off seedlings properly so they resist field stress?,disease_prevention
+What pre-season soil preparation lowers fungal inoculum?,disease_prevention
+Why is avoiding dense planting helpful in preventing mildew?,disease_prevention
+How do I protect organic crops from common fungal infections without chemicals?,disease_prevention
+What drainage improvements prevent waterlogging and plant susceptibility?,disease_prevention
+How can sticky traps help prevent viral outbreaks early?,disease_prevention
+Why should I avoid overhead misting late in the evening?,disease_prevention
+How do I prevent cross-contamination when staking tomato vines?,disease_prevention
+What preventive steps reduce cedar apple rust near juniper trees?,disease_prevention
+How can I prepare my field before heavy monsoon rains arrive?,disease_prevention
+What seasonal checklist prevents recurring leaf spot outbreaks?,disease_prevention
+How do I build long-term disease resistance in my farm soil?,disease_prevention
+Why is keeping foliage dry key to preventing fungal spores from germinating?,disease_prevention
+How can I protect bell peppers from sunscald and secondary infection?,disease_prevention
+What cultural practices keep grape foliage healthy all season?,disease_prevention
+How do I prevent blight spores from washing onto potato tubers?,disease_prevention
+How do I avoid spreading bacterial spot during transplanting?,disease_prevention
+Why is monitoring temperature and humidity useful for disease prevention?,disease_prevention
+How can I reduce pathogen buildup in small raised-bed farms?,disease_prevention
+What preventive habits keep cherry orchards free of powdery mildew?,disease_prevention
+How do I prevent leaf diseases during prolonged cloudy weather?,disease_prevention
+How often should I water my crop?,irrigation_information
+When is the best time of day to water tomato plants?,irrigation_information
+How much water do potato crops need during tuber formation?,irrigation_information
+Should I water my plants every day during hot summer weather?,irrigation_information
+How can I tell if my crops are getting too much water?,irrigation_information
+Is drip irrigation better than flood irrigation for vegetables?,irrigation_information
+How often should corn be irrigated during flowering and silking?,irrigation_information
+Should I skip watering after moderate rainfall?,irrigation_information
+Why is watering in the early morning better than evening irrigation?,irrigation_information
+How deep should water penetrate the soil when irrigating fruit trees?,irrigation_information
+What are signs of underwatering vs overwatering in pepper plants?,irrigation_information
+How does sandy soil affect how often I need to irrigate?,irrigation_information
+Should I reduce watering when crops approach harvest maturity?,irrigation_information
+How many days between watering in clay soil compared to loamy soil?,irrigation_information
+Can irregular watering cause blossom end rot or cracking in tomatoes?,irrigation_information
+How do I adjust irrigation schedules during humid cloudy weeks?,irrigation_information
+What irrigation method wastes the least water for row crops?,irrigation_information
+Should seedlings be watered lightly more often than mature plants?,irrigation_information
+How do I check soil moisture by hand before turning on the pump?,irrigation_information
+Does watering at the root zone help keep foliage dry?,irrigation_information
+How much water does a newly transplanted pepper seedling require?,irrigation_information
+When should I stop irrigating potato vines before harvest?,irrigation_information
+How does high wind increase crop water demand?,irrigation_information
+Can over-irrigating cause yellow leaves and root suffocation?,irrigation_information
+How often should strawberry beds be watered in warm weather?,irrigation_information
+What happens to grape quality if vines receive too much water late season?,irrigation_information
+Should I water crops differently during vegetative vs fruiting stages?,irrigation_information
+How does organic mulch reduce how frequently I must irrigate?,irrigation_information
+When is supplemental irrigation critical for rainfed maize?,irrigation_information
+How do I avoid waterlogging in heavy clay fields?,irrigation_information
+What is the simplest watering schedule for small kitchen-garden tomatoes?,irrigation_information
+Should I water newly planted apple saplings weekly in dry months?,irrigation_information
+How do cooler temperatures change crop watering frequency?,irrigation_information
+Can evening sprinkler irrigation increase fungal disease risk?,irrigation_information
+How long should drip lines run per watering cycle on loamy soil?,irrigation_information
+Why do leaves droop at midday even when soil has moisture?,irrigation_information
+How do I manage irrigation when water supply is limited?,irrigation_information
+Should fertilizer and water be given together through drip lines?,irrigation_information
+How much water does squash need while setting fruit?,irrigation_information
+What signs show that my soil has dried past the safe point?,irrigation_information
+Does deep infrequent watering encourage stronger crop roots?,irrigation_information
+How do I prevent runoff when watering sloped vegetable plots?,irrigation_information
+When should pre-sowing irrigation be applied before planting?,irrigation_information
+How does humidity affect crop transpiration and watering needs?,irrigation_information
+Should I water immediately after transplanting seedlings?,irrigation_information
+How often do soybean fields need irrigation during pod filling?,irrigation_information
+Can poor drainage mimic drought stress symptoms in leaves?,irrigation_information
+How do I adjust irrigation during sudden heatwaves?,irrigation_information
+What is the safest way to water greenhouse tomatoes without splashing?,irrigation_information
+Should I water before or after applying foliar sprays?,irrigation_information
+How do I know when a plant needs water rather than fertilizer?,irrigation_information
+How often should young orchard trees be watered in year one?,irrigation_information
+Does rainwater harvesting help bridge dry spells between irrigations?,irrigation_information
+How does soil pH or salinity interact with irrigation water quality?,irrigation_information
+Should I check topsoil two inches down before watering again?,irrigation_information
+How do raised beds affect watering frequency in summer?,irrigation_information
+Can skipping one irrigation cycle during cool weather save water safely?,irrigation_information
+What watering mistakes commonly trigger root rot in peppers?,irrigation_information
+How much moisture is ideal for germinating vegetable seeds?,irrigation_information
+Should I water plants at midday if they look slightly wilted?,irrigation_information
+Why is consistent moisture important during tomato fruit sizing?,irrigation_information
+How do I space drip emitters along a vegetable row?,irrigation_information
+When do crops have their peak water demand during growth?,irrigation_information
+How does cloudy rainy weather reduce irrigation requirements?,irrigation_information
+Can salty borewell water harm crops over repeated irrigations?,irrigation_information
+Should I irrigate before frost is expected to protect roots?,irrigation_information
+How often should container-grown vegetables be watered compared to field plots?,irrigation_information
+What simple rule helps decide if crops need watering today?,irrigation_information
+How do I prevent soil crusting after heavy irrigation?,irrigation_information
+Why does uneven watering cause stunted growth across a row?,irrigation_information
+What is happening to my plant?,general_agricultural_information
+What is the ideal soil pH range for growing tomatoes?,general_agricultural_information
+When is the best season to plant potatoes in warm regions?,general_agricultural_information
+How can I improve poor sandy soil using organic compost?,general_agricultural_information
+What nutrients do plants need most during the flowering stage?,general_agricultural_information
+How long does it take for tomato plants to reach harvest?,general_agricultural_information
+What does nitrogen deficiency look like compared to potassium deficiency?,general_agricultural_information
+How do I test my farm soil pH before sowing crops?,general_agricultural_information
+Which crops grow well together as companion plants with tomatoes?,general_agricultural_information
+How can I attract bees and pollinators to my squash flowers?,general_agricultural_information
+What is the difference between organic compost and chemical NPK fertilizer?,general_agricultural_information
+Why are my squash flowers falling off without producing fruit?,general_agricultural_information
+How deep should I plant corn seeds in prepared soil?,general_agricultural_information
+What temperature range is best for germinating bell pepper seeds?,general_agricultural_information
+How do I prepare a seedbed before planting vegetable crops?,general_agricultural_information
+What are the main growth stages of a tomato plant?,general_agricultural_information
+How can I tell when potatoes are ready to dig and harvest?,general_agricultural_information
+Why is soil organic matter important for healthy crop yields?,general_agricultural_information
+What causes poor pollination in sweet corn ears?,general_agricultural_information
+How should I store harvested onions and potatoes after curing?,general_agricultural_information
+What are the benefits of adding vermicompost to vegetable beds?,general_agricultural_information
+How do I adjust overly acidic soil before planting crops?,general_agricultural_information
+What crops are good nitrogen-fixing rotation partners?,general_agricultural_information
+Why do tomato plants produce lots of leaves but very few flowers?,general_agricultural_information
+How should I stake or trellis tall indeterminate tomato varieties?,general_agricultural_information
+What does Grad-CAM mean in this crop diagnosis tool?,general_agricultural_information
+How can I tell if soil has good drainage for fruit trees?,general_agricultural_information
+What basic farm records should a smallholder farmer keep each season?,general_agricultural_information
+How does temperature affect fruit set in tomatoes and peppers?,general_agricultural_information
+What is the role of phosphorus in early root development?,general_agricultural_information
+How do I safely calibrate soil pH using agricultural lime?,general_agricultural_information
+When should I side-dress corn with additional nutrients?,general_agricultural_information
+What is the best spacing for planting apple or peach saplings?,general_agricultural_information
+How can I tell healthy soil structure apart from compacted soil?,general_agricultural_information
+What crops tolerate slightly alkaline soil better than others?,general_agricultural_information
+Why do young leaves turn pale when iron is unavailable in high pH soil?,general_agricultural_information
+How do I prune grapevines during dormancy for better yield?,general_agricultural_information
+What does confidence score mean on my crop scan report?,general_agricultural_information
+How can I safely transition a small plot toward organic farming?,general_agricultural_information
+What tools does a beginner vegetable farmer need most?,general_agricultural_information
+How long can vegetable seeds stay viable in cool dry storage?,general_agricultural_information
+Why is mulching helpful for conserving soil nutrients and suppressing weeds?,general_agricultural_information
+What causes bitter taste or misshapen fruit in cucumbers and squash?,general_agricultural_information
+How do I thin crowded seedlings without damaging neighboring roots?,general_agricultural_information
+What is green manuring and when should it be plowed into soil?,general_agricultural_information
+How do weather conditions like temperature and humidity affect overall crop growth?,general_agricultural_information
+What does potassium do for fruit quality and plant strength?,general_agricultural_information
+How should I acclimatize nursery plants before moving them outdoors?,general_agricultural_information
+Why do plants bolt and go to seed early in hot weather?,general_agricultural_information
+How can I estimate expected yield per acre for smallholder maize?,general_agricultural_information
+What is the safest way to wash and store fresh farm produce?,general_agricultural_information
+How do I identify beneficial insects versus harmful pests in my field?,general_agricultural_information
+Why should agricultural soil testing be done every one to two years?,general_agricultural_information
+What are the differences between determinate and indeterminate tomatoes?,general_agricultural_information
+How does shade netting help vegetables during extreme summer heat?,general_agricultural_information
+What can I do if my soil is too alkaline for blueberries or potatoes?,general_agricultural_information
+How do I read a basic NPK fertilizer bag label?,general_agricultural_information
+What are good cover crops for protecting bare soil over winter?,general_agricultural_information
+Why is good air circulation helpful in both greenhouses and open fields?,general_agricultural_information
+How can CropPulse help me monitor my crop health?,general_agricultural_information
+What does high environmental risk mean for my farm planning?,general_agricultural_information
+How do I take a good clear photo of a crop leaf for analysis?,general_agricultural_information
+What crops are currently supported in the CropPulse leaf scanner?,general_agricultural_information
+Why should I consult local agricultural extension officers for major decisions?,general_agricultural_information
+How do I keep track of seasonal crop rotations on a small farm?,general_agricultural_information
+What basic precautions keep farm workers safe during field work?,general_agricultural_information
+How does grafting improve disease resistance and vigor in fruit trees?,general_agricultural_information
+What causes sunscald on ripening bell peppers and tomatoes?,general_agricultural_information
+How can I tell if a seedling is healthy before transplanting?,general_agricultural_information
+What general steps support sustainable soil fertility year after year?,general_agricultural_information
+yellow spots on tomato leaves what disease is this,disease_identification
+brown patches spreading fast on potato leaf,disease_identification
+white powder on my squash plant leaves,disease_identification
+rusty orange spots under apple tree leaves,disease_identification
+corn leaves turning gray with long streaks,disease_identification
+leaves curling up and looking stunted on tomato,disease_identification
+black rot marks on my grape berries and foliage,disease_identification
+tiny yellow dots and webs under pepper leaves,disease_identification
+purple dots appearing on strawberry plant leaves,disease_identification
+soft wet dark spots on bell pepper leaf,disease_identification
+fuzzy white mold under tomato leaf after rain,disease_identification
+circular rings on old tomato leaves near soil,disease_identification
+peach tree leaves getting small holes and spots,disease_identification
+yellow mosaic pattern on young tomato foliage,disease_identification
+apple leaves got velvety dark olive spots,disease_identification
+dark brown scorched edges on strawberry leaves,disease_identification
+cherry leaves dusty white on top surface,disease_identification
+grape leaves showing red brown streaks between veins,disease_identification
+orange citrus leaves blotchy yellow mottled,disease_identification
+lower tomato leaves wilting yellow then dropping,disease_identification
+what fungal disease causes dark leaf blotches,disease_identification
+help identify leaf spot on my soybean crop,disease_identification
+why are corn stalks and leaves getting orange rust,disease_identification
+brown watery rot on potato leaves after cool wet night,disease_identification
+could white dusty patches on pumpkin leaves be mildew,disease_identification
+why do my chilli plant leaves curl tight upward,disease_identification
+black sunken lesions showing up on green grapes,disease_identification
+small dark spots with yellow border on pepper leaves,disease_identification
+my tomato leaf looks sick with concentric brown rings,disease_identification
+check these pale spotted leaves on my seedling,disease_identification
+how to treat early blight on tomatoes,treatment_information
+best cure for powdery mildew on squash leaves,treatment_information
+medicine or spray for tomato leaf spots,treatment_information
+how do i fix late blight in potato field,treatment_information
+can copper fungicide control bacterial spot on peppers,treatment_information
+what should i spray on rusty apple leaves,treatment_information
+way to manage leaf mold in greenhouse tomato,treatment_information
+how to stop septoria spot from spreading,treatment_information
+should i cut off blighted tomato leaves right now,treatment_information
+organic remedy for mild spider mites on crops,treatment_information
+what treatment helps strawberry leaf scorch recover,treatment_information
+how to treat corn common rust safely,treatment_information
+can neem spray reduce powdery mildew on cherry leaves,treatment_information
+how do i handle virus yellow leaf curl on tomato,treatment_information
+steps to cure grape black rot after symptoms show,treatment_information
+safe organic treatment for fungal leaf blight,treatment_information
+what to do if copper spray is needed for bacterial spot,treatment_information
+should i remove sick plants with mosaic virus,treatment_information
+how to manage cedar apple rust once spots appear,treatment_information
+what biological spray works on foliar leaf spot,treatment_information
+how do i treat sick pepper plants without harsh chemicals,treatment_information
+best way to clean up after cutting infected leaves,treatment_information
+remedy for gray leaf spot on sweet corn,treatment_information
+how often to apply neem oil for active leaf infection,treatment_information
+is pruning infected grape canes helpful for treatment,treatment_information
+what can save potato plants with early blight spots,treatment_information
+how to treat northern leaf blight after diagnosis,treatment_information
+safe bio fungicide option for tomato target spot,treatment_information
+first step to control bacterial spot outbreak,treatment_information
+how do i cure white powdery coating on pumpkin leaf,treatment_information
+how to prevent tomato blight next season,disease_prevention
+tips to stop powdery mildew before it starts,disease_prevention
+how do i protect potato plants from late blight,disease_prevention
+best way to prevent fungal infection in rainy weather,disease_prevention
+how far apart should i plant tomatoes to prevent disease,disease_prevention
+does crop rotation help stop soil fungal blight,disease_prevention
+preventive steps for bacterial spot on peppers,disease_prevention
+how to keep greenhouse air dry to avoid leaf mold,disease_prevention
+ways to avoid spreading plant viruses while pruning,disease_prevention
+should i mulch soil to prevent rain splash infection,disease_prevention
+how to clean garden shears to prevent spore spread,disease_prevention
+protecting apple trees from spring scab infection,disease_prevention
+how to keep healthy seedlings safe from whiteflies,disease_prevention
+resistant seed varieties to prevent leaf curl virus,disease_prevention
+why remove fallen diseased leaves before winter,disease_prevention
+preventing grape black rot early in spring,disease_prevention
+how to keep corn safe from leaf blight before monsoon,disease_prevention
+avoiding wet foliage overnight to prevent mildew,disease_prevention
+cultural practices to keep strawberry beds disease free,disease_prevention
+how to store healthy seed potatoes without blight,disease_prevention
+preventive orchard spray timing before wet weather,disease_prevention
+why avoid dense spacing in vegetable rows,disease_prevention
+how to sanitize nursery trays before sowing seeds,disease_prevention
+stopping weed hosts from spreading crop viruses,disease_prevention
+protect young tomato transplants from early infection,disease_prevention
+why keep tomatoes away from potato beds,disease_prevention
+how to prevent rust spores from overwintering,disease_prevention
+balanced fertilizer habits to prevent mildew outbreaks,disease_prevention
+how to avoid bacterial contamination during transplanting,disease_prevention
+preventive hygiene checklist for small vegetable farms,disease_prevention
+how often should i water tomato plants,irrigation_information
+watering schedule for corn in summer heat,irrigation_information
+how much water does potato crop need weekly,irrigation_information
+best time of day to irrigate vegetable fields,irrigation_information
+drip vs sprinkler irrigation which is better for crops,irrigation_information
+how to tell if pepper plant is overwatered,irrigation_information
+should i water plants after rainfall,irrigation_information
+morning or evening watering for healthy leaves,irrigation_information
+how often to irrigate sandy soil gardens,irrigation_information
+signs my crop is underwatered and dry,irrigation_information
+can too much water make plant leaves turn yellow,irrigation_information
+how deep to water young fruit tree saplings,irrigation_information
+when should i stop watering potatoes before harvest,irrigation_information
+watering tips for strawberry beds in warm weather,irrigation_information
+how long to run drip tape for vegetable rows,irrigation_information
+avoiding waterlogged roots in heavy clay soil,irrigation_information
+should newly transplanted seedlings get daily light water,irrigation_information
+how to check soil moisture before irrigating,irrigation_information
+watering frequency during tomato flowering and fruit set,irrigation_information
+does mulch reduce how much water crops need,irrigation_information
+irrigation guidance during humid overcast weeks,irrigation_information
+how much moisture for germinating corn seeds,irrigation_information
+why do leaves wilt in afternoon heat even with wet soil,irrigation_information
+managing crop irrigation during water shortage,irrigation_information
+water saving drip methods for small farms,irrigation_information
+how often to irrigate soybean during pod fill,irrigation_information
+should i water before frost hits the crop,irrigation_information
+can irregular watering crack ripening tomatoes,irrigation_information
+root zone watering vs overhead misting frequency,irrigation_information
+how to know when clay soil needs next irrigation,irrigation_information
+best soil ph for growing healthy tomatoes,general_agricultural_information
+when is the right season to plant corn seeds,general_agricultural_information
+how to enrich sandy farm soil with compost,general_agricultural_information
+difference between organic compost and npk fertilizer,general_agricultural_information
+what nutrients help flowering and fruiting in vegetables,general_agricultural_information
+how long from planting until tomato harvest,general_agricultural_information
+how to test farm soil acidity at home,general_agricultural_information
+companion plants that grow well near tomatoes,general_agricultural_information
+how to attract pollinators to squash blossoms,general_agricultural_information
+what nitrogen deficiency looks like on crop growth,general_agricultural_information
+how deep to sow sweet corn and soybean seeds,general_agricultural_information
+ideal germination temperature for bell pepper seeds,general_agricultural_information
+how to tell potatoes are ready for digging,general_agricultural_information
+stages of tomato plant growth from seed to harvest,general_agricultural_information
+how to store harvested potatoes and onions long term,general_agricultural_information
+good cover crops to improve soil over winter,general_agricultural_information
+how to lower alkaline soil ph for blueberries,general_agricultural_information
+what does potassium do for fruit size and strength,general_agricultural_information
+how to trellis tall indeterminate tomato vines,general_agricultural_information
+meaning of confidence score in croppulse diagnosis,general_agricultural_information
+how does grad cam heatmap work on leaf scan,general_agricultural_information
+which crops are supported by croppulse scanner,general_agricultural_information
+how to click a clear leaf photo for accurate scan,general_agricultural_information
+tips for beginner smallholder vegetable farming,general_agricultural_information
+how to read fertilizer numbers like 10 10 10,general_agricultural_information
+why rotate legumes with corn each growing season,general_agricultural_information
+how to harden off seedlings before planting outdoors,general_agricultural_information
+difference between determinate and indeterminate tomato,general_agricultural_information
+beneficial insects to keep in vegetable gardens,general_agricultural_information
+what causes blossoms to drop off pepper plants,general_agricultural_information

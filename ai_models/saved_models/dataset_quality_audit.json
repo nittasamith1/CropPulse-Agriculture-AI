@@ -1,0 +1,74 @@
+{
+  "data_dir": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset",
+  "total_clean_images": 1,
+  "unique_groups": 1,
+  "classes_count": 1,
+  "class_counts": {
+    "Apple___healthy": 1
+  },
+  "imbalance_ratio": 1.0,
+  "corrupted_excluded_count": 0,
+  "exact_duplicates_removed_count": 11,
+  "near_duplicates_grouped_count": 0,
+  "dimension_stats": {
+    "min_width": 64,
+    "max_width": 64,
+    "min_height": 64,
+    "max_height": 64
+  },
+  "quality_stats": {
+    "median_laplacian_var": 1861.7,
+    "mean_brightness": 103.42,
+    "mean_border_uniformity": 0.62
+  },
+  "warnings": [
+    "Removed 11 exact SHA-256 duplicates to prevent data leakage."
+  ],
+  "corrupted_samples": [],
+  "exact_duplicate_samples": [
+    {
+      "duplicate_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_1.jpg",
+      "original_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_0.jpg"
+    },
+    {
+      "duplicate_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_2.jpg",
+      "original_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_0.jpg"
+    },
+    {
+      "duplicate_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_3.jpg",
+      "original_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_0.jpg"
+    },
+    {
+      "duplicate_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_4.jpg",
+      "original_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_0.jpg"
+    },
+    {
+      "duplicate_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_5.jpg",
+      "original_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_0.jpg"
+    },
+    {
+      "duplicate_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Tomato___Early_blight\\sample_0.jpg",
+      "original_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_0.jpg"
+    },
+    {
+      "duplicate_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Tomato___Early_blight\\sample_1.jpg",
+      "original_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_0.jpg"
+    },
+    {
+      "duplicate_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Tomato___Early_blight\\sample_2.jpg",
+      "original_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_0.jpg"
+    },
+    {
+      "duplicate_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Tomato___Early_blight\\sample_3.jpg",
+      "original_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_0.jpg"
+    },
+    {
+      "duplicate_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Tomato___Early_blight\\sample_4.jpg",
+      "original_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_0.jpg"
+    },
+    {
+      "duplicate_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Tomato___Early_blight\\sample_5.jpg",
+      "original_path": "C:\\Users\\NITTA SAMITH\\AppData\\Local\\Temp\\pytest-of-NITTA SAMITH\\pytest-130\\test_error_analysis_report_gen0\\dataset\\Apple___healthy\\sample_0.jpg"
+    }
+  ]
+}

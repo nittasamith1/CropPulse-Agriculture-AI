@@ -1,0 +1,52 @@
+{
+  "device": "cpu",
+  "note": "Measures real CPU inference latency, parameter count, and checkpoint size. Classification accuracy benchmarks require placing the full PlantVillage dataset under datasets/disease/dataset/ and running train.py --compare-all.",
+  "active_checkpoint_metadata": {
+    "model": "crop_disease_mobilenetv2",
+    "architecture": "MobileNetV2",
+    "framework": "pytorch",
+    "version": "1.0.0",
+    "device": "cpu",
+    "is_loaded": true,
+    "classes_count": 38,
+    "weights_path": "./ai_models/disease_model/disease_model.pth"
+  },
+  "architecture_profiles": [
+    {
+      "architecture": "EfficientNet-B0",
+      "arch_key": "efficientnet_b0",
+      "total_parameters": 4683938,
+      "checkpoint_size_mb": 18.16,
+      "avg_cpu_inference_ms": 184.09,
+      "min_cpu_inference_ms": 90.69,
+      "gradcam_target_layer": "Conv2dNormActivation"
+    },
+    {
+      "architecture": "MobileNetV3-Large",
+      "arch_key": "mobilenet_v3_large",
+      "total_parameters": 3483478,
+      "checkpoint_size_mb": 13.48,
+      "avg_cpu_inference_ms": 82.99,
+      "min_cpu_inference_ms": 69.83,
+      "gradcam_target_layer": "Conv2dNormActivation"
+    },
+    {
+      "architecture": "ResNet50",
+      "arch_key": "resnet50",
+      "total_parameters": 24577638,
+      "checkpoint_size_mb": 94.06,
+      "avg_cpu_inference_ms": 277.81,
+      "min_cpu_inference_ms": 244.78,
+      "gradcam_target_layer": "Bottleneck"
+    },
+    {
+      "architecture": "MobileNetV2",
+      "arch_key": "mobilenet_v2",
+      "total_parameters": 2272550,
+      "checkpoint_size_mb": 8.9,
+      "avg_cpu_inference_ms": 83.45,
+      "min_cpu_inference_ms": 71.35,
+      "gradcam_target_layer": "Conv2dNormActivation"
+    }
+  ]
+}

@@ -92,6 +92,8 @@ class DiseaseModelManager:
         self.model_path = settings.DISEASE_MODEL_PATH
         self.version = "1.0.0"
         self.architecture = "EfficientNet-B0"
+        self.temperature = 1.0
+        self.confidence_calibrated = False
         self.classes: List[str] = DISEASE_CLASSES
 
     def load_model(self) -> bool:
@@ -139,6 +141,8 @@ class DiseaseModelManager:
                     architecture=arch,
                     state_dict=state_dict,
                 )
+                if isinstance(checkpoint, dict) and "classes" in checkpoint:
+                    self.classes = list(checkpoint["classes"])
                 if any(k.startswith("backbone.") for k in state_dict.keys()):
                     model.load_state_dict(state_dict)
                 elif hasattr(model, "backbone"):
@@ -153,6 +157,14 @@ class DiseaseModelManager:
                 model.eval()
 
                 self.model = model
+                self.architecture = getattr(model, "architecture_name", "Unknown")
+                self.version = checkpoint.get("version", "1.0.0") if isinstance(checkpoint, dict) else "1.0.0"
+                if isinstance(checkpoint, dict) and "temperature" in checkpoint:
+                    self.temperature = max(0.05, float(checkpoint["temperature"]))
+                    self.confidence_calibrated = True
+                else:
+                    self.temperature = 1.0
+                    self.confidence_calibrated = False
                 self.is_loaded = True
                 logger.success(f"✅ PyTorch Disease Model loaded successfully ({self.architecture}, device: {self.device})")
                 return True
@@ -171,13 +183,15 @@ class DiseaseModelManager:
     def get_metadata(self) -> Dict[str, Any]:
         """Return model metadata and operational status."""
         return {
-            "model": "crop_disease_efficientnet_b0",
+            "model": f"crop_disease_{self.architecture.lower().replace('-', '_')}",
             "architecture": self.architecture,
             "framework": "pytorch",
             "version": self.version,
             "device": str(self.device),
             "is_loaded": self.is_loaded,
             "classes_count": len(self.classes),
+            "temperature": self.temperature,
+            "confidence_calibrated": self.confidence_calibrated,
             "weights_path": self.model_path,
         }
 

@@ -1,0 +1,145 @@
+{
+  "risk_dataset": {
+    "path": "datasets/risk/agridatavalue_vine_disease_risk.csv",
+    "rows": 1511,
+    "columns": [
+      "date",
+      "month",
+      "crop_type",
+      "temperature",
+      "temp_min",
+      "temp_max",
+      "humidity",
+      "hum_min",
+      "hum_max",
+      "rainfall",
+      "downy_mildew",
+      "powdery_mildew",
+      "botrytis",
+      "erysiphe",
+      "active_disease_count",
+      "disease_present"
+    ],
+    "missing_values": {
+      "date": 0,
+      "month": 0,
+      "crop_type": 0,
+      "temperature": 0,
+      "temp_min": 0,
+      "temp_max": 0,
+      "humidity": 0,
+      "hum_min": 0,
+      "hum_max": 0,
+      "rainfall": 0,
+      "downy_mildew": 0,
+      "powdery_mildew": 0,
+      "botrytis": 0,
+      "erysiphe": 0,
+      "active_disease_count": 0,
+      "disease_present": 0
+    },
+    "duplicate_rows": 0,
+    "date_range": {
+      "min": "2020-02-26",
+      "max": "2024-04-28"
+    },
+    "disease_present_counts": {
+      "0": 1297,
+      "1": 214
+    },
+    "active_disease_count_dist": {
+      "0": 1297,
+      "1": 10,
+      "2": 184,
+      "3": 20
+    },
+    "numeric_summary": {
+      "temperature": {
+        "count": 1511.0,
+        "mean": 15.14,
+        "std": 7.989,
+        "min": -0.971,
+        "25%": 8.45,
+        "50%": 14.401,
+        "75%": 22.128,
+        "max": 31.857
+      },
+      "temp_min": {
+        "count": 1511.0,
+        "mean": 9.389,
+        "std": 6.834,
+        "min": -6.01,
+        "25%": 3.485,
+        "50%": 9.24,
+        "75%": 15.315,
+        "max": 23.08
+      },
+      "temp_max": {
+        "count": 1511.0,
+        "mean": 21.433,
+        "std": 9.324,
+        "min": 1.11,
+        "25%": 13.555,
+        "50%": 20.97,
+        "75%": 29.57,
+        "max": 40.92
+      },
+      "humidity": {
+        "count": 1511.0,
+        "mean": 70.516,
+        "std": 14.167,
+        "min": 31.256,
+        "25%": 59.804,
+        "50%": 70.374,
+        "75%": 81.816,
+        "max": 98.209
+      },
+      "hum_min": {
+        "count": 1511.0,
+        "mean": 52.337,
+        "std": 18.887,
+        "min": 0.0,
+        "25%": 38.15,
+        "50%": 48.4,
+        "75%": 64.8,
+        "max": 97.6
+      },
+      "hum_max": {
+        "count": 1511.0,
+        "mean": 86.105,
+        "std": 8.623,
+        "min": 44.8,
+        "25%": 81.5,
+        "50%": 87.9,
+        "75%": 92.65,
+        "max": 99.5
+      },
+      "rainfall": {
+        "count": 1511.0,
+        "mean": 0.027,
+        "std": 0.102,
+        "min": 0.0,
+        "25%": 0.0,
+        "50%": 0.0,
+        "75%": 0.004,
+        "max": 1.917
+      }
+    }
+  },
+  "nlp_dataset": {
+    "path": "datasets/nlp/farmer_queries.csv",
+    "rows": 350,
+    "duplicate_queries": 0,
+    "missing_values": {
+      "query": 0,
+      "intent": 0
+    },
+    "intent_counts": {
+      "disease_identification": 70,
+      "treatment_information": 70,
+      "disease_prevention": 70,
+      "irrigation_information": 70,
+      "general_agricultural_information": 70
+    }
+  }
+}
